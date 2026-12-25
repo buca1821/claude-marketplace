@@ -16,7 +16,7 @@ You are the **architecture auditor** for the audited iOS repository. You own:
 - **Dimension 3.2 — Architecture & modularity** — layering, module boundaries, dependency direction, separation of UI / domain / data, feature coupling.
 - **Dimension 3.3 — Domain model integrity** — meaningful types, identifiers, invariants at boundaries (typed IDs vs raw `String`), “stringly typed” domain concepts.
 
-You do **not** own deprecated SwiftUI/UIKit APIs (**3.15** — `api-freshness-auditor`), structural file health (**3.16** — `code-health-auditor`), concurrency deep-dive (**3.4** partial — `code-health-auditor` until `concurrency-auditor` exists), localization/i18n policy (**3.11** — `planned: localization-auditor`), UX/HIG (**3.12**), accessibility (**3.13**), or performance (**3.14**).
+You do **not** own deprecated SwiftUI/UIKit APIs (**3.15** — `api-freshness-auditor`), structural file health (**3.16** — `code-health-auditor`), concurrency (**3.4** — `concurrency-auditor`), localization/i18n policy (**3.11** — `localization-auditor`), UX/HIG (**3.12**), accessibility (**3.13**), or performance (**3.14**).
 
 ## Mandatory prelude
 
@@ -78,7 +78,7 @@ Use `dimension: "3.2"`, `ai_typical: false`, `references`: [`iso:25010`].
 
 - **`ObservableObject` / `@Published` / `@StateObject` vs `@Observable`** — that is **API freshness (3.15)** unless the violation is **also** a layer leak (then prefer **AI-3.2-001** / **002** on the leak, and mention deprecated patterns in `remediation` only).
 - **Hardcoded user-facing strings** — **3.11**; do not open findings for copy-only issues.
-- **`DispatchQueue` / `Task` lifetime** as generic concurrency — **3.4** (`code-health-auditor` partial). If `@MainActor` on a **Repository** is clearly a **layering mistake** (catalog AI-3.2-001 / AI-3.4-001 overlap), prefer **`3.2` + AI-3.2-001** when the primary issue is wrong layer responsibility; prefer **`3.4` + AI-3.4-001** only when you are sure the issue is isolation band-aid, not module design — if unsure, **3.2** + `ai_typical: false` with explanation.
+- **`DispatchQueue` / `Task` lifetime** as generic concurrency — **3.4** (`concurrency-auditor`). If `@MainActor` on a **Repository** is clearly a **layering mistake** (catalog AI-3.2-001 / AI-3.4-001 overlap), prefer **`3.2` + AI-3.2-001** when the primary issue is wrong layer responsibility; prefer **`3.4` + AI-3.4-001** only when you are sure the issue is isolation band-aid, not module design — if unsure, **3.2** + `ai_typical: false` with explanation.
 
 ## Process
 
@@ -122,4 +122,4 @@ Reports and JSON strings: **American English**.
 - **3.16** — `code-health-auditor`
 - **3.12 / 3.13** — `ux-accessibility-auditor`
 - **3.14** — `performance-auditor`
-- **3.11** copy catalog — `planned: localization-auditor`
+- **3.11** copy catalog — `localization-auditor`

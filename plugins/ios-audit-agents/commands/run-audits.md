@@ -6,7 +6,7 @@ Run the **bundled** ios-audit-agents auditors in parallel for a codebase audit. 
 
 **Skills:** every agent preloads `audit-run-protocol`, `quality-model`, `ai-risk-catalog` and `audit-output-format` through the `skills` field of its frontmatter. `audit-run-protocol` holds the rules all runs share: tracked-file enumeration, the audited project's own rules, accepted exceptions (`.claude-marketplace-audits/ACCEPTED.md`) and output validation. Dimension **3.9** is executed by **`ci-cd-auditor`**, which also preloads **`ci-cd-checklist`** — there is no separate “headless” CI run outside that agent.
 
-A second agent, `finding-verifier`, then checks each pair against the code (step 4). A `full` run therefore launches up to fourteen agents: seven auditors and one verifier per pair with findings.
+A second agent, `finding-verifier`, then checks each pair against the code (step 4). A `full` run therefore launches up to twenty-two agents: eleven auditors and one verifier per pair with findings.
 
 The agents read files, run `git` and search commands, and query GitHub through `gh`. They do not build the app, boot simulators or use CI minutes.
 
@@ -14,19 +14,23 @@ The agents read files, run `git` and search commands, and query GitHub through `
 
 | Agent | Dimensions (primary) |
 |---|---|
-| `code-health-auditor` | 3.16, partial 3.4 |
+| `code-health-auditor` | 3.16 |
 | `architecture-auditor` | 3.2, 3.3 |
 | `api-freshness-auditor` | 3.15 |
 | `ux-accessibility-auditor` | 3.12, 3.13 |
 | `performance-auditor` | 3.14 |
 | `ci-cd-auditor` | 3.9 (applies `ci-cd-checklist` skill) |
 | `security-privacy-auditor` | 3.6 |
+| `concurrency-auditor` | 3.4 |
+| `reliability-auditor` | 3.5, 3.7 |
+| `testing-auditor` | 3.8 (reads the tests, does not run them) |
+| `localization-auditor` | 3.11 |
 
 For a **narrow, view-scoped** performance pass (arguments like a single view name), **`/performance-audit`** is still useful alongside or instead of the full `performance-auditor` run.
 
 ## Input
 
-Scope: `$ARGUMENTS` (optional — `full`, `health`, `architecture`, `api`, `ux`, `performance`, `cicd`, `security`, or empty for `full`)
+Scope: `$ARGUMENTS` (optional — `full`, `health`, `architecture`, `api`, `ux`, `performance`, `cicd`, `security`, `concurrency`, `reliability`, `testing`, `localization`, or empty for `full`)
 
 ## Process
 
@@ -52,7 +56,7 @@ Never stash, commit, reset or check out on the user's behalf.
 
 ### 2. Launch the agents
 
-**If scope is `full` or empty**, launch these seven agents **simultaneously** with the Agent tool, using their full names:
+**If scope is `full` or empty**, launch these eleven agents **simultaneously** with the Agent tool, using their full names:
 
 1. `ios-audit-agents:code-health-auditor`
 2. `ios-audit-agents:architecture-auditor`
@@ -61,6 +65,12 @@ Never stash, commit, reset or check out on the user's behalf.
 5. `ios-audit-agents:performance-auditor`
 6. `ios-audit-agents:ci-cd-auditor`
 7. `ios-audit-agents:security-privacy-auditor`
+8. `ios-audit-agents:concurrency-auditor`
+9. `ios-audit-agents:reliability-auditor`
+10. `ios-audit-agents:testing-auditor`
+11. `ios-audit-agents:localization-auditor`
+
+If the session limits how many agents run at once, launch the rest as the first ones finish. Never leave one out without saying so.
 
 **If scope is specific**, launch only that agent:
 
@@ -73,8 +83,12 @@ Never stash, commit, reset or check out on the user's behalf.
 | `performance` | `ios-audit-agents:performance-auditor` |
 | `cicd` | `ios-audit-agents:ci-cd-auditor` |
 | `security` | `ios-audit-agents:security-privacy-auditor` |
+| `concurrency` | `ios-audit-agents:concurrency-auditor` |
+| `reliability` | `ios-audit-agents:reliability-auditor` |
+| `testing` | `ios-audit-agents:testing-auditor` |
+| `localization` | `ios-audit-agents:localization-auditor` |
 
-Before launching, give each agent that will run its own stem and working directory (`audit-run-protocol` §7.1). Create them in one Bash call. Replace `<base>` with your scratchpad directory when your environment names one, else `${TMPDIR:-/tmp}`. Replace `<agents>` with the names of the agents that will run, without the plugin prefix: all seven for `full`, one for a specific scope.
+Before launching, give each agent that will run its own stem and working directory (`audit-run-protocol` §7.1). Create them in one Bash call. Replace `<base>` with your scratchpad directory when your environment names one, else `${TMPDIR:-/tmp}`. Replace `<agents>` with the names of the agents that will run, without the plugin prefix: all eleven for `full`, one for a specific scope.
 
 ```bash
 run="$(mktemp -d "<base>/ios-audit.XXXXXX")"
@@ -118,7 +132,7 @@ Never drop a finding because of a verdict alone: the author withdraws it, or you
 
 For each agent, the previous run is the newest older JSON whose `scope.agents_used` names the same agent. Finding IDs are only stable within one run, so match findings by dimension, title and evidence paths. Classify this run's findings:
 
-- **New** — nothing in the previous run describes the same defect.
+- **New** — nothing in the previous run describes the same defect. An agent without a previous run has no comparison: say so instead of calling all its findings new. Before version 1.8.0, `code-health-auditor` reported concurrency and `print`; for a finding of `concurrency-auditor` or `reliability-auditor`, look there too.
 - **Persisting** — a previous finding describes the same defect. Note a severity change if there is one.
 - **No longer reported** — a previous finding with no counterpart now. Say whether it was fixed, accepted in `ACCEPTED.md`, or is unexplained; do not assume a fix you have not seen in the code.
 
@@ -147,7 +161,7 @@ Every run ends with one document a person can read without knowing the audit: wh
    - When step 1 audited the working tree as it is, the sentence says so: "on commit `<sha>` plus uncommitted changes in `<N>` files". The JSON does not record this; take it from step 1.
    - When the findings of an agent were not verified (step 4), the sentence names its area.
    - When an agent that was launched produced no valid pair (step 3), the sentence names the areas that were not audited, and the counts cover only the agents that reported.
-3. One section per agent that ran, numbered, titled with its area and its number of findings, for example `2. UX and accessibility (13)`, in this order: security and privacy, UX and accessibility, CI/CD, performance, API freshness, code health, architecture. An agent that produced no valid pair keeps its section, titled `(not audited)`, with one sentence saying so instead of a table. An agent with a valid pair and no findings keeps its section too, with one sentence saying nothing was found.
+3. One section per agent that ran, numbered, titled with its area and its number of findings, for example `2. UX and accessibility (13)`, in this order: security and privacy, reliability and observability, concurrency, UX and accessibility, localization, testing, CI/CD, performance, API freshness, code health, architecture. An agent that produced no valid pair keeps its section, titled `(not audited)`, with one sentence saying so instead of a table. An agent with a valid pair and no findings keeps its section too, with one sentence saying nothing was found.
 4. In each section, one table with a row per finding, most severe first, and these five columns:
 
 | Column | Holds |
