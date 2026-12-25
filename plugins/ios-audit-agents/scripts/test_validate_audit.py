@@ -69,6 +69,21 @@ class ValidateAuditTests(unittest.TestCase):
             "code-health-home\n## Suggested remediation tasks\n## Methodology notes\n")
         return validator.validate(path, validator.load_catalog(), AGENT)
 
+    def test_reliability_needs_its_case_ledger(self):
+        self.run_validator(self.finding())
+        path = self.root / ".claude-marketplace-audits" / f"{STEM}.json"
+        ledger = path.with_suffix(".cases.jsonl")
+        path.write_text(path.read_text().replace(AGENT, "reliability-auditor"))
+
+        def ledger_errors():
+            return [e for e in validator.validate(path, validator.load_catalog())[0] if "ledger" in e]
+
+        self.assertEqual(len(ledger_errors()), 1)
+        ledger.write_text('{"version": 1}\n{"id": "a", "finding": "code-health-home"}\n')
+        self.assertEqual(ledger_errors(), [])
+        ledger.write_text('{"version": 1}\n{"id": "a", "finding": "rel-gone"}\n')
+        self.assertIn("rel-gone", ledger_errors()[0])
+
     def files(self, path, lines=()):
         return self.finding(evidence={"files": [{"path": path, "lines": list(lines)}]})
 

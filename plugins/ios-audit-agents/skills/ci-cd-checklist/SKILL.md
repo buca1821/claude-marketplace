@@ -160,14 +160,28 @@ Each item has: what to check, where to look, severity default, AI-typical mappin
 - **References**: `masvs:storage`.
 - **Notes**: when emitting this finding, set `dimension: "3.9"` (the configuration file is a CI artefact) and add a `remediation` line that mentions the related `AI-3.6-001` risk so `security-privacy-auditor` can connect both findings.
 
+### C15 — Every linter and checker runs, passes, and covers what it claims
+
+A green lint job says nothing about a check that no job runs, a folder the configuration leaves out, or a rule nobody reads any more. C4 asks whether lint runs; this item asks whether the linting is worth trusting. Review it on every run, even when C4 passes.
+
+- **Inventory.** List every linter, formatter and project checker (`.swiftlint.yml`, `.swiftformat`, `scripts/check-*`, `scripts/*lint*`, `custom_rules`), and for each one who runs it: a CI job, a hook, or only a document that asks a person to. Search the workflows and hooks for the command itself. A job that runs the **tests of** a checker does not run the checker.
+- **Run each read-only one** on the audited commit, with the project's own command. Read what it does first; skip, and name, whatever writes files, needs a secret or takes minutes. A checker that fails today is evidence that nobody looks at it: `git log` on the files it names says since when.
+- **Coverage.** Compare the paths each configuration includes and excludes with `git ls-files '*.swift'`. For a tracked folder left out, such as the test targets, run the linter there with a configuration in your working directory and give the count by rule. An empty output without the linter's own summary line ("Done linting! Found N violations") is a failed run, not zero violations.
+- **Rules.** Disabled rules without a reason or whose tracking issue is closed; a rule listed as both opt-in and disabled; a custom rule that matches nothing when you feed it the code it bans; thresholds raised to fit existing code.
+- **Suppressions.** Count `swiftlint:disable` by rule. A suppression without a reason next to it is worth naming; the count alone is not a finding.
+- **Severity default if missing**: **P2** for a checker that fails and that nothing runs, or for a rule that cannot fire; **P3** for a folder outside coverage, a stale disabled rule or an unexplained suppression. One finding per cause, not per violation.
+- **AI-typical**: `false`.
+- **References**: `iso:25010`.
+- **Notes**: a rule the project disables with a stated reason is a decision (`audit-run-protocol` section 4). Do not propose switching on rules for style alone: propose one only when it would have caught a defect you can cite.
+
 ## Severity quick reference for this skill
 
 | Default | Used for |
 |---|---|
 | **P0** | Force push allowed on default branch (C6); secrets in CI files (C14). |
 | **P1** | No CI at all (C1); build/tests not running on PR (C2/C3); checks not enforced as merge gates for build/tests (C5); no signing automation (C8); production embeds debug flags (C9); direct push allowed without review (C6/C7). |
-| **P2** | Lint not running (C4) or not required (C5); environments not wired to CI (C9); no automated release pipeline (C10); no documented hotfix path (C12); no rollback strategy (C13). |
-| **P3** | No release notes generation (C11) when not declared as a requirement. |
+| **P2** | Lint not running (C4) or not required (C5); a checker that fails and nothing runs, or a rule that cannot fire (C15); environments not wired to CI (C9); no automated release pipeline (C10); no documented hotfix path (C12); no rollback strategy (C13). |
+| **P3** | No release notes generation (C11) when not declared as a requirement; tracked code outside lint coverage, stale disabled rules (C15). |
 
 Severities are defaults; override per project context and document the reason in `remediation`.
 

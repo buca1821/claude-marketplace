@@ -25,52 +25,88 @@ One agent reads both because they are two questions about the same lines: at eac
 3. **Canonical docs** — If needed: `${CLAUDE_PLUGIN_ROOT}/docs/QUALITY_FRAMEWORK.md` (Sections 3.5, 3.7), `${CLAUDE_PLUGIN_ROOT}/docs/AI_RISK_CATALOG.md` (Dimensions 3.5 and 3.7), `${CLAUDE_PLUGIN_ROOT}/docs/AUDIT_OUTPUT_SPEC.md`.
 4. **Project context** — `CLAUDE.md`, `.claude/rules/`, and the documents the project keeps about its error states, its logging and its analytics events. Run its own checking scripts when they only read.
 
-## Checks (3.5)
+## Step 1 — The case ledger
 
-### Silent errors (**AI-3.5-001**)
+A script lists every place that handles a failure: discarded errors, `catch` blocks, branches and conditions on a failure, failure logs, `print`, traps. The same commit always gives the same list, and **you answer for every line of it**. That is what makes two audits comparable, and a missed case visible.
 
-Search `\btry\?`, `\bcatch\b`, `Result<`, `\.failure`, completion handlers that ignore their `error`, and `return nil`, `return \[\]` or `return false` inside a `catch`. Read every hit and put it in one of four groups:
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reliability-cases.py" list <repo> > <working directory>/cases.jsonl
+```
 
-1. **Deliberate and harmless** — removing a temporary file, a cancelled `Task.sleep`, a best-effort cache. Not a finding.
-2. **Handled elsewhere** — the caller learns of the failure by another way. Not a finding.
-3. **Hidden from the team** — the user is told, and nothing is recorded: dimension **3.7**, **P2–P3**.
-4. **Hidden from the user** — the operation failed, and the screen shows success, emptiness or nothing. **P1** on a core action or when data is lost; **P2** elsewhere.
+Read the code of each case, with its callers up to the screen, and write one JSON object per case to `<working directory>/verdicts.jsonl`:
 
-Give the size of each group in Methodology notes. The count of `try?` by itself is not a finding.
+```json
+{"id": "1f2e3d4c", "user": "misled", "team": "recorded", "finding": "rel-empty-on-error", "reason": "A failed query returns [], and the list says there are no items.", "read": ["App/ListView.swift"]}
+```
 
-List there, one line each, every function that turns an error into `nil`, `[]`, `false` or zero and that you did not report, with the reason: who learns of the failure, or why nobody needs to. Without that list, a reader cannot tell a case you judged from a case you missed.
+| Field | Value | When |
+|---|---|---|
+| `user` | `told` | The screen says that it failed, with a cause that is true |
+| | `unaffected` | Nothing the user asked for is lost, or the case is not a failure (a cancellation, a decorative detail) |
+| | `misled` | The screen shows success, emptiness or nothing, a wrong cause, or no way out |
+| | `unsure` | Reading cannot settle it; the reason says what would |
+| `team` | `recorded` | A log at `error` or `fault`, or an event, keeps what tells the causes apart, here or in a caller |
+| | `unneeded` | Nobody would look for it: cancellation, best-effort cleanup, a branch that only draws a state already recorded |
+| | `redacted` | It is logged, and the cause is an interpolation without `privacy:` |
+| | `unrecorded` | A failure someone would have to diagnose leaves no trace of its cause |
+| | `unsure` | As above |
 
-**"Empty" is not "failed".** The most common form of group 4 is a `catch` that returns an empty list, so that the screen says "no items" when the query failed. Follow every such value to the view.
+- `misled`, `redacted` and `unrecorded` are defects: give the id of the finding that reports them. Several cases can share one finding, and a finding can have a severity of P3. The other values take no finding.
+- `reason` is one sentence about **this** case. `read` lists the other files your verdict rests on.
+- Judge file by file. Do not answer for a group of cases with one copied reason unless you read each of them.
+- A case with a `carried` field has a verdict from the previous audit, and neither its code nor the files it rests on have changed. Do not judge it again. If it names a finding, report that finding again under the same id.
 
-### The cause is lost on the way
+When the pair is written, check the ledger, and again after every change to the pair:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reliability-cases.py" check <pair>.json <working directory>/verdicts.jsonl
+```
+
+It fails while a case has no verdict or a verdict and the findings disagree, and it writes `<stem>.cases.jsonl` next to the pair. Never edit that file by hand, and never write verdicts with a script that decides them.
+
+The ledger does not see a defect that has no such line, for example one that comes from how several correct functions combine. **Step 2 is for those.**
+
+## Step 2 — Checks beyond the ledger
+
+The sections below say how to judge the cases, and what to look for apart from them. Follow each primary flow from the action to its result once, whatever the ledger says.
+
+### Checks (3.5)
+
+#### Silent errors (**AI-3.5-001**)
+
+The ledger has these cases. Its four outcomes: deliberate and harmless, or handled elsewhere (no finding); hidden from the team, dimension **3.7**, **P2–P3**; hidden from the user, **P1** on a core action or when data is lost, **P2** elsewhere. The count of `try?` by itself is not a finding.
+
+**"Empty" is not "failed".** The most common form of a failure hidden from the user is a `catch` that returns an empty list, so that the screen says "no items" when the query failed. Follow every such value to the view.
+
+#### The cause is lost on the way
 
 - Different failures (no permission, no network, no space, corrupt data) end in one generic message, although the next step for the user differs: **P2**.
 - The message gives a cause the code has not checked: **P2**.
 - A failure state without a way out, neither retry nor settings nor back: **P1** on a primary flow.
 
-### Partial and interrupted work
+#### Partial and interrupted work
 
 - Batch operations: when item 3 of 10 fails, does the result say which ones are done? Reported as total success: **P1**.
 - Files written in place without an atomic write or a temporary file, and files left behind by a failure: **P2**; **P1** when the user's own data can be truncated.
 - Work the system can interrupt (background, a lock screen, a revoked permission, a full disk): only when you can name the line that assumes it cannot happen.
 
-### Retry and offline (**AI-3.5-002**)
+#### Retry and offline (**AI-3.5-002**)
 
 - Retries of operations that are not idempotent, so that a retry duplicates an upload or a purchase: **P1**.
 - Loops without backoff, without a limit, or that retry an error that cannot succeed (a `4xx`, a denied permission): **P2**.
 - `429` and `Retry-After` ignored for a service that documents them: **P2**.
 - Network requests without a stated behaviour when offline. An app that works on local data needs none.
 
-### Crashes by design
+#### Crashes by design
 
 - `fatalError`, `preconditionFailure`, `try!`, `as!` on a path that outside data or the system can reach: **P1**; **P0** at launch. On a programmer error that no input can reach, not a finding.
 
-## Checks (3.7)
+### Checks (3.7)
 
 - **`print` and `NSLog`** in shipping code instead of `Logger` (**AI-3.7-001**), outside `#if DEBUG`: **P2**, one finding for all.
 - **Categories and levels.** `Logger` with subsystem and category; failures at `error` or `fault`. The system keeps `debug` and `info` messages only in memory, so a failure logged there is usually gone when someone looks for it: **P2**.
 - **Redacted causes.** `Logger` hides interpolated strings and objects by default, so `"\(error)"` reads `<private>` outside the debugger. An error's domain and code must be `privacy: .public`: **P2**. Do not ask for `.public` on a value that can hold personal data, such as a path, a server answer or a full `localizedDescription`.
-- **Failures without a trace.** Group 3 above. The message must carry what tells one cause from another: the error's domain and code, not only "export failed".
+- **Failures without a trace.** The cases with `team: unrecorded`. The message must carry what tells one cause from another: the error's domain and code, not only "export failed".
 - **Crash and hang reports.** MetricKit, or a third-party reporter, or a written decision to rely on the reports in Xcode Organizer. Any of the three is enough. With none, **P3**: the App Store already gives crash reports from users who share them, so the absence of MetricKit alone does not leave the team blind. From iOS 27, `MetricManager` replaces the `MXMetricManager` API; which one the code should use depends on its deployment target.
 - **Analytics against its catalog.** When the project documents its events, compare both ways: events sent and not documented, documented and never sent, parameters that differ. **P2** when a decision rests on the number, else **P3**. A failure event must carry a stable code, not a localized message.
 - **A failure that no event counts**, on a flow whose success is counted: the rate cannot be computed. **P3**.
@@ -78,11 +114,12 @@ List there, one line each, every function that turns an error into `nil`, `[]`, 
 ## Process
 
 1. Run **Mandatory prelude**.
-2. Enumerate tracked Swift sources without the test targets, and run the searches over all of them.
-3. For each candidate, follow the error in both directions: what can throw here, and what the view shows. Read the view model and the view before writing the finding.
+2. List the cases (Step 1) and judge them all. Then go through Step 2.
+3. For each case, follow the error in both directions: what can throw here, and what the view shows. Read the view model and the view before writing the finding.
 4. Write in each finding the concrete failure (what fails, what the user sees, what is recorded). If you cannot name a real cause for the failure, it is not a finding.
 5. Build `findings[]` with the dimension of the effect: **3.5** when the user is the one who does not find out, **3.7** when it is the team. One defect gets one finding, never one per dimension.
-6. Write the pair and validate it (`audit-run-protocol` §7).
+6. Write the pair, validate it (`audit-run-protocol` §7) and check the ledger (Step 1). You are not done until both say OK.
+7. In Methodology notes, give the number of cases per `user` and per `team` value, and explain the `unsure` ones.
 
 ## Output
 
