@@ -1,6 +1,6 @@
 # ios-audit-agents
 
-Claude Code plugin: **seven auditors**, **`/run-audits`**, and **`/performance-audit`**, backed by a versioned **quality model**, **AI risk catalog**, and **audit output spec** (Markdown + JSON under `.claude-marketplace-audits/` in the audited repo).
+Claude Code plugin: **seven auditors**, a **finding verifier**, **`/run-audits`**, and **`/performance-audit`**, backed by a versioned **quality model**, **AI risk catalog**, and **audit output spec** (Markdown + JSON under `.claude-marketplace-audits/` in the audited repo).
 
 ## Agents
 
@@ -13,10 +13,11 @@ Claude Code plugin: **seven auditors**, **`/run-audits`**, and **`/performance-a
 | `performance-auditor` | 3.14 |
 | `ci-cd-auditor` | 3.9 (loads `skills/ci-cd-checklist/SKILL.md`) |
 | `security-privacy-auditor` | 3.6 |
+| `finding-verifier` | None of its own: checks each auditor's findings against the code and returns a verdict per finding |
 
 ## Commands
 
-- **`/run-audits`** — Launches agents in parallel (`full` = all seven), validates their pairs, compares them with the previous run and ends with a readable report: a table per agent with each finding's severity, effect and fix, as a document on the web when the session has the Claude Docs connector. See `commands/run-audits.md`.
+- **`/run-audits`** — Launches agents in parallel (`full` = all seven), validates their pairs, has `finding-verifier` check every finding against the code, compares them with the previous run and ends with a readable report: a table per agent with each finding's severity, effect and fix, as a document on the web when the session has the Claude Docs connector. See `commands/run-audits.md`.
 - **`/performance-audit`** — Scoped SwiftUI performance pass; complements `performance-auditor`. See `commands/performance-audit.md`.
 
 ## Skills
@@ -33,11 +34,16 @@ Every agent preloads its skills through the `skills` field of its frontmatter, s
 
 ## Scripts
 
-- **`scripts/validate-audit.py`** — validates a Markdown + JSON pair against `AUDIT_OUTPUT_SPEC.md` (file name, required fields, metrics consistent with findings). With `--agent <name>`, it also checks that the pair names that agent in `scope.agents_used`. Agents run it before finishing; `/run-audits` runs it again on every pair, against the stem it assigned to each agent.
+- **`scripts/validate-audit.py`** — validates a Markdown + JSON pair against `AUDIT_OUTPUT_SPEC.md` (file name, required fields, metrics consistent with findings, evidence paths and lines that exist in the audited commit). With `--agent <name>`, it also checks that the pair names that agent in `scope.agents_used`. Agents run it before finishing; `/run-audits` runs it again on every pair, against the stem it assigned to each agent.
+- **`scripts/test_validate_audit.py`** — tests of the validator. Run it after changing the validator: `python3 scripts/test_validate_audit.py`.
 
 ## Accepted exceptions
 
-A team can record findings it has decided to accept in `<audited-repo>/.claude-marketplace-audits/ACCEPTED.md`. Agents read the file, skip matching findings while their revisit condition does not hold, and list them in the report's Methodology notes. Format: `skills/audit-run-protocol/SKILL.md`, section 5.
+A team can record findings it has decided to accept in `<audited-repo>/.claude-marketplace-audits/ACCEPTED.md`. Agents read the file, skip matching findings while their revisit condition does not hold, and list them in the report's Methodology notes. Format: `skills/audit-run-protocol/SKILL.md`, section 5.1.
+
+## Open issues
+
+When the audited repository is on GitHub and `gh` is authenticated, agents read its open issues and name the one that already tracks a finding. `/run-audits` creates no issues.
 
 ## Documentation
 

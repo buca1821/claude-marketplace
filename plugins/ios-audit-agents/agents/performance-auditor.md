@@ -80,7 +80,7 @@ In the Markdown **Methodology notes** (and optionally a short **Executive summar
 
 1. **Time Profiler** + **SwiftUI** instrument — reproduce the interaction on a **Release** build on a representative device or simulator.
 2. **Allocations** — if findings mention memory churn or large images.
-3. **Energy Log** — if background work or timers are implicated.
+3. **Power Profiler** — if background work or timers are implicated. It records on a physical device. Older Xcode versions call the equivalent template Energy Log; `xcrun xctrace list templates` gives the names of the installed one.
 
 Example CLI the user can run (adjust app name / template):
 

@@ -1,12 +1,14 @@
 # run-audits
 
-Run the **bundled** ios-audit-agents auditors in parallel for a codebase audit. Each agent emits a **paired Markdown + JSON** record under the audited repository’s **`.claude-marketplace-audits/`** directory, per **`${CLAUDE_PLUGIN_ROOT}/docs/AUDIT_OUTPUT_SPEC.md`**. The run ends with one readable report built from those pairs (step 6).
+Run the **bundled** ios-audit-agents auditors in parallel for a codebase audit. Each agent emits a **paired Markdown + JSON** record under the audited repository’s **`.claude-marketplace-audits/`** directory, per **`${CLAUDE_PLUGIN_ROOT}/docs/AUDIT_OUTPUT_SPEC.md`**. The run ends with one readable report built from those pairs (step 7).
 
 **Quality model (dimensions, severities P0–P3, AI risks):** `${CLAUDE_PLUGIN_ROOT}/docs/QUALITY_FRAMEWORK.md` — use **Section 2** for severity, **Section 3** for dimension definitions, **Section 7.2** for which agent/skill operationalizes each dimension.
 
 **Skills:** every agent preloads `audit-run-protocol`, `quality-model`, `ai-risk-catalog` and `audit-output-format` through the `skills` field of its frontmatter. `audit-run-protocol` holds the rules all runs share: tracked-file enumeration, the audited project's own rules, accepted exceptions (`.claude-marketplace-audits/ACCEPTED.md`) and output validation. Dimension **3.9** is executed by **`ci-cd-auditor`**, which also preloads **`ci-cd-checklist`** — there is no separate “headless” CI run outside that agent.
 
-The agents read files and run `git` and `grep`. They do not build the app, boot simulators or use CI minutes.
+A second agent, `finding-verifier`, then checks each pair against the code (step 4). A `full` run therefore launches up to fourteen agents: seven auditors and one verifier per pair with findings.
+
+The agents read files, run `git` and search commands, and query GitHub through `gh`. They do not build the app, boot simulators or use CI minutes.
 
 ## Bundled agents today
 
@@ -100,7 +102,19 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate-audit.py" --agent <agent> <repo>
 - If an agent's pair is missing or fails validation, send the validator output back to that agent and ask it to fix and rewrite the pair. If it fails a second time, report that agent as failed in the summary.
 - Never edit an agent's JSON or Markdown yourself.
 
-### 4. Compare with the previous run
+### 4. Verify the findings
+
+A valid pair has the right shape; it can still be wrong about the code. On 2026-09-25, 24 of 41 validated findings needed a correction or a clarification when they were compared with the code.
+
+1. As soon as an agent's pair is valid, launch `ios-audit-agents:finding-verifier` on it. Do not wait for the other auditors. Launch one verifier per pair, and none for a pair without findings. The prompt gives the facts and no opinion of yours: `Verify the findings of <repo>/.claude-marketplace-audits/<stem>.json. The audited repository is <root>, at commit <sha>.`
+2. Check that the verifier returned one verdict per finding of the JSON. If some are missing, ask it for those.
+3. When every verdict is `exact`, there is nothing to send. Otherwise send the blocks of the other verdicts to the agent that wrote the pair, and ask it to follow `audit-run-protocol` §7.4. If this session cannot continue that agent, launch the same agent again with the verdicts, its stem and its working directory, and say that the pair is its own.
+4. Validate the rewritten pair with the command of step 3.
+5. When the author rejects a verdict, read the cited code yourself and decide. Send the decision to the author if the pair has to change. If the code does not settle it, the finding stays, and the report of step 7 says that the two agents disagree.
+
+Never drop a finding because of a verdict alone: the author withdraws it, or you do after reading the code. If a verifier fails twice, keep the pair and say in steps 6 and 7 that its findings were not verified.
+
+### 5. Compare with the previous run
 
 For each agent, the previous run is the newest older JSON whose `scope.agents_used` names the same agent. Finding IDs are only stable within one run, so match findings by dimension, title and evidence paths. Classify this run's findings:
 
@@ -108,16 +122,16 @@ For each agent, the previous run is the newest older JSON whose `scope.agents_us
 - **Persisting** — a previous finding describes the same defect. Note a severity change if there is one.
 - **No longer reported** — a previous finding with no counterpart now. Say whether it was fixed, accepted in `ACCEPTED.md`, or is unexplained; do not assume a fix you have not seen in the code.
 
-### 5. Summarize
+### 6. Summarize
 
-Report to the user, per agent: the stem of its pair, the validation result, counts by severity, and the comparison from step 4. List the accepted exceptions the agents applied (from each report's Methodology notes).
+Report to the user, per agent: the stem of its pair, the validation result, counts by severity, how many findings the verification of step 4 corrected and withdrew, and the comparison from step 5. List the accepted exceptions the agents applied (from each report's Methodology notes).
 
-- **Machine-side merge** — For `jq` recipes that concatenate `findings` across runs or count the most frequent `ai_risk_id` values, see **`${CLAUDE_PLUGIN_ROOT}/docs/MERGE_AUDITS.md`**. The document for a person to read is the report of step 6; it replaces the hand-written digest this step used to offer. Do **not** delete per-agent JSON; the JSON is the canonical telemetry.
+- **Machine-side merge** — For `jq` recipes that concatenate `findings` across runs or count the most frequent `ai_risk_id` values, see **`${CLAUDE_PLUGIN_ROOT}/docs/MERGE_AUDITS.md`**. The document for a person to read is the report of step 7; it replaces the hand-written digest this step used to offer. Do **not** delete per-agent JSON; the JSON is the canonical telemetry.
 - **Escalation** — If any **P0–P1** findings exist, suggest filing issues or blocking the release until addressed.
 
-### 6. Publish the readable report
+### 7. Publish the readable report
 
-Every run ends with one document a person can read without knowing the audit: what each finding is, how serious it is, and what to do about it. Write it after steps 1 to 5, never before: it reads the pairs that step 3 validated. It does not replace the chat summary of step 5, which keeps the validation results, the comparison with the previous run and the accepted exceptions. Write it in the language of the conversation, headings and column names included, from this run's pairs only (the stems of step 2). The JSON stays the canonical record; the report is a reading of it.
+Every run ends with one document a person can read without knowing the audit: what each finding is, how serious it is, and what to do about it. Write it after steps 1 to 6, never before: it reads the pairs as step 4 left them. It does not replace the chat summary of step 6, which keeps the validation results, the comparison with the previous run and the accepted exceptions. Write it in the language of the conversation, headings and column names included, from this run's pairs only (the stems of step 2). The JSON stays the canonical record; the report is a reading of it.
 
 **Content rules**
 
@@ -129,8 +143,9 @@ Every run ends with one document a person can read without knowing the audit: wh
 **Structure**
 
 1. Title `<project> audit <YYYY-MM-DD>: findings`, then the date.
-2. A **Summary** section: one sentence with the commit, the date and the count per severity, then a table of the four severities with their meaning in plain words (`QUALITY_FRAMEWORK.md` Section 2), then one line naming that scale as the source. Two cases change that sentence:
+2. A **Summary** section: one sentence with the commit, the date and the count per severity, then a table of the four severities with their meaning in plain words (`QUALITY_FRAMEWORK.md` Section 2), then one line naming that scale as the source. Three cases change that sentence:
    - When step 1 audited the working tree as it is, the sentence says so: "on commit `<sha>` plus uncommitted changes in `<N>` files". The JSON does not record this; take it from step 1.
+   - When the findings of an agent were not verified (step 4), the sentence names its area.
    - When an agent that was launched produced no valid pair (step 3), the sentence names the areas that were not audited, and the counts cover only the agents that reported.
 3. One section per agent that ran, numbered, titled with its area and its number of findings, for example `2. UX and accessibility (13)`, in this order: security and privacy, UX and accessibility, CI/CD, performance, API freshness, code health, architecture. An agent that produced no valid pair keeps its section, titled `(not audited)`, with one sentence saying so instead of a table. An agent with a valid pair and no findings keeps its section too, with one sentence saying nothing was found.
 4. In each section, one table with a row per finding, most severe first, and these five columns:
@@ -145,7 +160,8 @@ Every run ends with one document a person can read without knowing the audit: wh
 
 **Where it goes**
 
-- **When the session has the Claude Docs connector** (tools named `…Claude_Docs__batch`, `…Claude_Docs__update`), create a document with it. Use the connector's calls as its guide describes them: the outline first, with one pending block per section, then open it for the user, then fill one section per call. Two of its general rules give way to this command: the document is created here, at step 6, not with the first call of the turn; and the chat keeps step 5's summary, followed by one line with the document's link. Use no other document service.
+- **When the session has the Claude Docs connector**, create a document with it. Use the connector's calls as its guide describes them: the outline first, with one pending block per section, then open it for the user, then fill one section per call. Two of its general rules give way to this command: the document is created here, at step 7, not with the first call of the turn; and the chat keeps step 6's summary, followed by one line with the document's link. Use no other document service.
+  - **How to recognise the connector.** By what it says it is, not by the name of its tools: the prefix can be `mcp__claude_ai_Claude_Docs__` or an opaque identifier such as `mcp__1a59c906-…__`. It is the MCP server whose instructions name it "Claude Docs", and it has the tools `batch`, `update` and `guide`. If those tools are deferred, search for them before deciding that the session lacks them. The connectors for Google Docs and for artifacts are other services.
 - **Otherwise**, write it as Markdown to `<repo>/.claude-marketplace-audits/REPORT-<timestamp>.md`, with the timestamp of this run's stems, and give the user its path. That file is not an audit output: it has no JSON and does not follow the naming of `AUDIT_OUTPUT_SPEC.md` Section 1.2.
 
 ## Related

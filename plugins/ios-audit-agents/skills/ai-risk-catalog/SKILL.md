@@ -9,8 +9,8 @@ This skill is the consultative lens over the plugin's catalog of AI-typical risk
 
 ## Operating rules
 
-- Read the canonical document **once per audit run** and reuse the loaded context for every finding in that run.
-- The `ai_risk_id` field is required only when the finding has `ai_typical: true`. When `ai_typical: false`, the field is omitted.
+- Open the canonical document only when you need an entry that your own instructions do not describe, and at most **once per audit run**.
+- The `ai_risk_id` field is required when the finding has `ai_typical: true` and an entry matches. When `ai_typical: false`, the field is omitted.
 - Always reuse an existing ID. Never invent a new ID inline in a finding.
 - If a candidate finding clearly is AI-typical but no existing entry matches, set `ai_typical: true`, omit `ai_risk_id`, and surface the gap in the audit report's notes section so the catalog can be extended later. Do not block the audit on this.
 - IDs from dimensions explicitly **out-of-plugin-scope** in `QUALITY_FRAMEWORK.md` Section 7.2 (today: `AI-3.1-001`, `AI-3.10-001`) MUST NOT be attached to findings. Those entries exist in the catalog for completeness but the plugin does not audit those dimensions.

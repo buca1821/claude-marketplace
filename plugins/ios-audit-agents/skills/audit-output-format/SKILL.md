@@ -16,7 +16,7 @@ This skill is the consultative lens over the plugin's output contract. It tells 
 - All required fields must be present even when empty: `findings: []`, `metrics.by_severity: {"P0": 0, "P1": 0, "P2": 0, "P3": 0}`, `metrics.by_dimension: {}`, `metrics.ai_typical_ratio: 0.0` (not `null`).
 - `notes.dimensions_out_of_plugin_scope` is `["3.1", "3.10"]` for quality model v0.1. If the model version changes, recheck this list against the new Section 7.2.
 - The privacy rules in Section 4 are **non-negotiable**. When in doubt, redact.
-- Validate every pair before finishing: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate-audit.py" --agent <agent> <stem>.json` checks the file name, the Markdown sibling, the required fields, that `metrics` agrees with `findings`, and that `scope.agents_used` names that agent (see the `audit-run-protocol` skill, section 7).
+- Validate every pair before finishing: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate-audit.py" --agent <agent> <stem>.json` checks the file name, the Markdown sibling, the required fields, that `metrics` agrees with `findings`, that every evidence path and line exists in the audited commit, and that `scope.agents_used` names that agent (see the `audit-run-protocol` skill, section 7).
 
 ## Topic router
 
@@ -82,13 +82,10 @@ Every finding object MUST have:
 - `severity` — exactly one of `"P0" | "P1" | "P2" | "P3"`.
 - `title` — single line.
 - `ai_typical` — boolean. Required even when `false`.
-- `ai_risk_id` — required IF AND ONLY IF `ai_typical: true`. Format `AI-3.X-NNN`. Resolve via the `ai-risk-catalog` skill.
+- `ai_risk_id` — required when `ai_typical: true` and the catalog has a matching entry; forbidden when `ai_typical: false`. When the finding is AI-typical and no entry matches, omit it and note the gap in Methodology notes. Format `AI-3.X-NNN`. Resolve via the `ai-risk-catalog` skill.
+- `evidence` — at least one entry among `evidence.files`, `evidence.metrics` and `evidence.logs`. Every path and line in `evidence.files` exists in the audited commit; a file whose absence is the finding goes in `evidence.logs`.
 - `remediation` — action-oriented sentence.
 - `references` — array of at least one identifier from Section 3.4 (or a free string if none fits).
-
-Optional:
-
-- `evidence.files`, `evidence.metrics`, `evidence.logs`.
 
 ## Reference identifier prefixes (mirrors Section 3.4)
 
@@ -111,6 +108,7 @@ Use these prefixes in `references` so that aggregation across audits is stable:
 | `sundell:<topic>` | Swift by Sundell, topic slug |
 | `wals:<topic>` | Donny Wals, topic slug |
 | `vanderlee:<topic>` | Antoine van der Lee, topic slug |
+| `issue:#<number>` | Open issue of the audited repository that already tracks the finding; it goes next to a backing reference, not instead of one |
 
 A reference that does not fit any prefix is allowed as a free string and may be normalized in a future spec version.
 

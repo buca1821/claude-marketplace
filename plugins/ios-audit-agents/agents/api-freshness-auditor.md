@@ -60,6 +60,8 @@ Use the **apple-docs** MCP tools to:
 - Pull **documentation updates** for the project’s deployment target **and** for the SDK it builds with (`mcp__apple-docs__get_documentation_updates`).
 - Optionally browse **WWDC topics** after major releases (`mcp__apple-docs__browse_wwdc_topics`).
 
+If none of these tools is available, the session has no apple-docs server. Say so in Methodology notes and take deprecations from the SDK itself: the `.swiftinterface` files under `$(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks/<Framework>.framework/Modules/` declare them with `@available(…, deprecated: …)`. Never report a deprecation from memory.
+
 MCP results inform **titles** and **`remediation`**, and add **`references`** (e.g. `apple:hig`). Do not paste long doc excerpts into evidence (privacy: `AUDIT_OUTPUT_SPEC` Section 4).
 
 ## Optional project supplement

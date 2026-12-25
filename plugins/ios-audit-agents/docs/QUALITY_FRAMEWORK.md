@@ -383,7 +383,8 @@ Each finding carries at minimum:
 - The dimension it belongs to (3.X).
 - Severity (P0–P3).
 - Evidence (files, lines, metrics, or logs).
-- The `ai_typical` flag and, if true, the `ai_risk_id` from the catalog.
+- The `ai_typical` flag and, if true, the `ai_risk_id` of the catalog
+  entry that matches.
 - Remediation suggestion.
 - One or more backing references from Section 6.
 
@@ -431,8 +432,10 @@ References:   <backing reference(s) from Section 6>
 
 Notes:
 
-- The `AI-typical` field is mandatory. When `yes`, the AI risk ID from the
-  catalog is required. This is what enables aggregation and validation.
+- The `AI-typical` field is mandatory. When `yes`, the AI risk ID is
+  required if a catalog entry matches; if none does, it is omitted and
+  the gap is noted in the report. This is what enables aggregation and
+  validation.
 - `References` should point to the specific source from Section 6, not to
   the dimension itself.
 

@@ -259,11 +259,12 @@ consumen el JSON, nunca el Markdown.
 | `dimension` | string | sí | `"3.X"` del modelo de calidad. |
 | `severity` | enum | sí | `"P0" \| "P1" \| "P2" \| "P3"`. |
 | `title` | string | sí | Título humano de una línea. |
-| `evidence.files` | object[] | opcional | `{ path, lines[] }`. |
+| `evidence` | object | sí | Al menos una entrada entre `files`, `metrics` y `logs`. |
+| `evidence.files` | object[] | opcional | `{ path, lines[] }`. Cada ruta y cada línea existen en el commit auditado, o en el árbol de trabajo cuando el informe declara cambios sin confirmar. Un archivo cuya ausencia es el hallazgo va en `evidence.logs`. |
 | `evidence.metrics` | object[] | opcional | Referencias libres a métricas. |
 | `evidence.logs` | object[] | opcional | Referencias libres a logs. |
-| `ai_typical` | boolean | sí | Si encaja con una entrada del catálogo. |
-| `ai_risk_id` | string | obligatorio si `ai_typical: true` | ID estable `AI-3.X-NNN` del `AI_RISK_CATALOG.md`. |
+| `ai_typical` | boolean | sí | Si el patrón es típico del código asistido por IA. |
+| `ai_risk_id` | string | obligatorio si `ai_typical: true` y una entrada del catálogo encaja | ID estable `AI-3.X-NNN` del `AI_RISK_CATALOG.md`. Se omite cuando ninguna entrada encaja, y el hueco se anota en las notas de metodología. |
 | `remediation` | string | sí | Frase orientada a la acción. |
 | `references` | string[] | sí | Referencias de respaldo. Ver 3.4. |
 
@@ -289,6 +290,7 @@ un esquema corto que se usa en el array `references`:
 | `sundell:<topic>` | Swift by Sundell, slug del tema |
 | `wals:<topic>` | Donny Wals, slug del tema |
 | `vanderlee:<topic>` | Antoine van der Lee, slug del tema |
+| `issue:#<número>` | Issue abierta del repositorio auditado que ya registra el hallazgo. Acompaña a una referencia de respaldo y no la sustituye |
 
 Las referencias que no encajen en esta lista usan un string libre y
 podrán normalizarse en una versión futura del spec.

@@ -35,9 +35,10 @@ You do **not** own architecture (3.2–3.3), API deprecation (3.15), UX/a11y (3.
 ### File and type size (maps to **AI-3.16-002** when AI-typical)
 
 - Count lines per tracked file: `git ls-files -z '*.swift' | xargs -0 wc -l | sort -rn`, then drop excluded paths. Never count with `find` or a `**/*.swift` Glob (`audit-run-protocol` §3).
+- **Limits.** Use the project's own `file_length` when `.swiftlint.yml` sets one, counted the way its options say (`audit-run-protocol` §4): **P3** above its warning level, **P2** above its error level. The numbers in the next two lines apply only to a project without that limit.
 - **P3:** file > 300 lines (signal only, group by directory if noisy).
-- **P2:** file > 500 lines OR `body` / computed `some View` > ~80 lines — set `ai_typical: true`, `ai_risk_id: "AI-3.16-002"` when the file is clearly a **kitchen-sink** type (many unrelated concerns: persistence + UI + formatting in one type name); otherwise `ai_typical: false` with same severity.
-- One finding can aggregate “N files > 500 LOC” with `evidence.files` listing paths.
+- **P2:** file > 500 lines, OR, in every project, `body` / computed `some View` > ~80 lines — set `ai_typical: true`, `ai_risk_id: "AI-3.16-002"` when the file is clearly a **kitchen-sink** type (many unrelated concerns: persistence + UI + formatting in one type name); otherwise `ai_typical: false` with same severity.
+- One finding can aggregate “N files over the limit” with `evidence.files` listing paths.
 
 ### Comment quality (maps to **AI-3.16-001**)
 
