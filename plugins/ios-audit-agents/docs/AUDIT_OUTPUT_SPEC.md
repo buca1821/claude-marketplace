@@ -85,18 +85,22 @@ counterpart and does not follow the naming in Section 1.2.
 
 ### 1.6 Case ledger
 
-An auditor whose candidates a script can list answers for each of them.
-Today that is `reliability-auditor`. It writes a third file next to its
-pair, `<UTC-timestamp>__<audit-id>.cases.jsonl`: a first line with the
-commit and the number of cases, then one JSON object per case with its
+An auditor whose candidates a script can list answers for each of them:
+`concurrency-auditor`, `localization-auditor`, `reliability-auditor`,
+`security-privacy-auditor`, `testing-auditor` and
+`ux-accessibility-auditor`. Each writes a third file next to its pair,
+`<UTC-timestamp>__<audit-id>.cases.jsonl`: a first line with the agent,
+the commit and the number of cases, then one JSON object per case with its
 place, its verdict, the reason, the finding that reports it (or `null`)
 and the commit the verdict was given at (`judged`).
 
-`scripts/reliability-cases.py check` writes the file, never the agent,
+`scripts/audit-cases.py check` writes the file, never the agent,
 and only when every case has a verdict. The validator rejects a pair of
 that agent without its ledger. The next audit copies the verdict of each
 case whose function, and the files the verdict rests on, have not
-changed, so commit the ledger with its pair. The JSON of the pair stays
+changed, so commit the ledger with its pair. `testing-auditor` judges its
+defects again every time: a test written later does not change the
+function that lacked it. The JSON of the pair stays
 the canonical record of the findings.
 
 ---

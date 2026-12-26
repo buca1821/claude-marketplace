@@ -40,7 +40,7 @@ Every agent preloads its skills through the `skills` field of its frontmatter, s
 
 - **`scripts/validate-audit.py`** — validates a Markdown + JSON pair against `AUDIT_OUTPUT_SPEC.md` (file name, required fields, metrics consistent with findings, evidence paths and lines that exist in the audited commit). With `--agent <name>`, it also checks that the pair names that agent in `scope.agents_used`. Agents run it before finishing; `/run-audits` runs it again on every pair, against the stem it assigned to each agent.
 - **`scripts/inspect-xcstrings.py`** — lists candidates in string catalogs for `localization-auditor`: missing languages, placeholders that differ between languages, plural forms a language lacks. Its tests are in `scripts/test_inspect_xcstrings.py`.
-- **`scripts/reliability-cases.py`** — lists every place that handles a failure, the same way on every run, for `reliability-auditor`; checks that each one has a verdict; and carries over the verdicts whose code did not change since the previous audit. Its tests are in `scripts/test_reliability_cases.py`.
+- **`scripts/audit-cases.py`** — lists the places six auditors have to judge (concurrency, localization, reliability, security & privacy, testing, UX & accessibility), the same way on every run; checks that each one has a verdict; and carries over the verdicts whose code did not change since the previous audit. What each auditor lists is in `scripts/case_scanners.py`, and the Swift reader they share in `scripts/swift_source.py`. Its tests are in `scripts/test_audit_cases.py`.
 - **`scripts/test_validate_audit.py`** — tests of the validator. Run it after changing the validator: `python3 scripts/test_validate_audit.py`.
 
 ## Accepted exceptions

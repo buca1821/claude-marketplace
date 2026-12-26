@@ -35,11 +35,22 @@ A claim about an Apple API, a deprecation or a store rule needs a source: the SD
 
 ## A pair with a case ledger
 
-When `<stem>.cases.jsonl` exists next to the pair, the author gave a verdict for every place that handles a failure. A case the author wrongly cleared is a defect nobody will see, and the next audit copies that verdict while the code stays the same. So check those too: read every line of kind `discarded error` or `catch` whose `finding` is null, and whose `judged` is the `git_sha` of the first line (the others were checked in an earlier audit), against the code at its `path` and `line`. The reason must be about that code. Add a block only for each one that is wrong:
+When `<stem>.cases.jsonl` exists next to the pair, the author gave a verdict for every place a script listed (`audit-run-protocol` §8). A case the author wrongly cleared is a defect nobody will see, and the next audit copies that verdict while the code stays the same. So check those too. Read against the code at its `path` and `line` every line whose `finding` is null, whose `judged` is the `git_sha` of the first line (the others were checked in an earlier audit), and whose `kind` is one of these:
+
+| `agent` of the first line | Kinds |
+|---|---|
+| `reliability-auditor` | `discarded error`, `catch` |
+| `concurrency-auditor` | `write after await`, `catch of async work`, `bridge`, `escape`, `blocking` |
+| `localization-auditor` | `literal text`, `runtime text`, `key with a value`, `system text` |
+| `security-privacy-auditor` | `possible secret`, `storage`, `log`, `configuration`, `required reason` |
+| `ux-accessibility-auditor` | `control`, `gesture` |
+| `testing-auditor` | `failure path`, `test without assertion` |
+
+The question of each kind is in the author's instructions, `${CLAUDE_PLUGIN_ROOT}/agents/<agent>.md`. The reason must be about that code, and true. Add a block only for each one that is wrong:
 
 ```text
 case <id> (<path>:<line>) — wrong
-  Correction: <the user and team values it should have, the finding it belongs to, and the evidence>
+  Correction: <the verdict it should have, the finding it belongs to, and the evidence>
 ```
 
 End that part with `Checked <N> cleared cases: <W> wrong.`

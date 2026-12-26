@@ -81,6 +81,8 @@ class ValidateAuditTests(unittest.TestCase):
         self.assertEqual(len(ledger_errors()), 1)
         ledger.write_text('{"version": 1}\n{"id": "a", "finding": "code-health-home"}\n')
         self.assertEqual(ledger_errors(), [])
+        ledger.write_text('{"version": 2, "agent": "testing-auditor"}\n')
+        self.assertEqual(len(ledger_errors()), 1)
         ledger.write_text('{"version": 1}\n{"id": "a", "finding": "rel-gone"}\n')
         self.assertIn("rel-gone", ledger_errors()[0])
 

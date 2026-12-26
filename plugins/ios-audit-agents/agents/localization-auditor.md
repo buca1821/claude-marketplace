@@ -35,7 +35,28 @@ It lists missing languages, texts marked for review, placeholders that differ fr
 
 An app with one language is still in scope: say so, and limit the audit to formats and to text that could not be translated later.
 
-## Step 2 — Checks
+## Step 2 — Answer the case ledger
+
+Follow `audit-run-protocol` §8. The question of each kind:
+
+| `kind` | Question |
+|---|---|
+| `literal text` | Can a user read or hear this text? If so, does it reach the catalog? |
+| `runtime text` | Is every value this `String` can hold already in the user's language, or a name that has none? Follow it to where it is built |
+| `key with a value` | No catalog key matches this lookup. Does the user see the key? |
+| `format` | Is the locale right for its reader: the user's for a person, a fixed one for a machine? |
+| `plural in code` | Is the choice between one and several wrong in a language the app declares? |
+| `side` | Does it need to flip in a right-to-left language the app declares? |
+| `catalog text` | This key holds a value or the script flagged it. Do its placeholders, plural forms and order hold in every language? |
+| `system text` | Is it there in every language, and does it promise what the app does? |
+
+**A defect belongs to the case that builds the wrong text**, not to the views that show it: those are `sound`. A text for a log, a file format, a protocol or a debug screen is `sound`.
+
+The ledger lists the catalog keys a script can doubt, not every translation. A key it does not list has been checked for its languages and nothing else.
+
+## Step 3 — The checks, and what the ledger does not see
+
+These sections say how to judge the cases, and what to look for apart from them: sentences joined from pieces, terminology, and text that no pattern finds.
 
 ### Text outside the catalog (**AI-3.11-001**)
 
@@ -78,10 +99,10 @@ With the project's glossary, or without one with the terms that appear in five o
 ## Process
 
 1. Run **Mandatory prelude** and **Step 1**.
-2. Run the searches of **Step 2** over the tracked app sources, without the test targets.
-3. For each candidate, find the view that shows the text and the language in which it is wrong. Write in the finding the text the user would see.
+2. List the cases (**Step 2**) and judge them all. Then go through **Step 3**.
+3. For each defect, find the view that shows the text and the language in which it is wrong. Write in the finding the text the user would see.
 4. When you doubt a translation as prose, put it in Methodology notes as a question for a native reader, with the key and the language. Do not give it a severity.
-5. Build `findings[]`, write the pair and validate it (`audit-run-protocol` §7).
+5. Build `findings[]`, write the pair, validate it (`audit-run-protocol` §7) and check the ledger (§8.4).
 
 ## Output
 
