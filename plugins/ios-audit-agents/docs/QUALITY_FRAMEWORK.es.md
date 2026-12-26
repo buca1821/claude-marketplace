@@ -421,7 +421,8 @@ Cada hallazgo lleva como mínimo:
 - La dimensión a la que pertenece (3.X).
 - Severidad (P0–P3).
 - Evidencia (archivos, líneas, métricas o logs).
-- El flag `ai_typical` y, si es `true`, el `ai_risk_id` del catálogo.
+- El flag `ai_typical` y, si es `true`, el `ai_risk_id` de la entrada
+  del catálogo que encaja.
 - Sugerencia de remediación.
 - Una o más referencias de respaldo de la Sección 6.
 
@@ -472,8 +473,9 @@ Referencias:  <referencia(s) de respaldo de la Sección 6>
 Notas:
 
 - El campo `IA típico` es obligatorio. Cuando es `sí`, el ID del
-  riesgo IA del catálogo es obligatorio. Eso es lo que permite la
-  agregación y la validación.
+  riesgo IA es obligatorio si una entrada del catálogo encaja; si no
+  encaja ninguna, se omite y el hueco se anota en el informe. Eso es lo
+  que permite la agregación y la validación.
 - `Referencias` debe apuntar a la fuente concreta de la Sección 6,
   no a la dimensión.
 

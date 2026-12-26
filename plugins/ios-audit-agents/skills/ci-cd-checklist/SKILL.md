@@ -37,13 +37,13 @@ When a candidate finding straddles a boundary, prefer the more specific dimensio
 
 ## Operating rules
 
-- Read all three companion skills (`quality-model`, `ai-risk-catalog`, `audit-output-format`) before producing findings.
+- The three companion skills (`quality-model`, `ai-risk-catalog`, `audit-output-format`) apply to every finding. `ci-cd-auditor` has them preloaded; read them first only when you use this checklist on its own.
 - Detect the CI platform first; if more than one is present, audit all of them but de-duplicate findings (one finding per defect, not one per platform).
 - Always emit `dimension: "3.9"` on findings produced by this skill.
 - The single AI-typical risk in the catalog for this dimension today is `AI-3.9-001`. Use it whenever the finding matches "checks run but are not required to merge". Do not invent other AI risk IDs for 3.9.
 - If a check fails for "no CI configuration found at all", emit a single P1 finding rather than one per missing capability — surface the absence, do not pretend each item is independent.
 - Branch protection lives on the hosting platform (GitHub, GitLab, Bitbucket), not in the repo. If the agent cannot inspect the platform settings (no API token, no `gh`/`glab` CLI), record that limitation in the audit's `notes`, do not infer protection from the absence of evidence. An answer saying the feature is unavailable on the current plan is different: GitHub answers HTTP 403 "Upgrade to GitHub Pro or make this repository public" for branch protection and rulesets on private repositories under GitHub Free, and that is evidence that no protection exists, not an inspection gap.
-- A team may accept a plan limitation and compensate for it elsewhere, for example with a merge script that waits for the checks. Such a decision is recorded in `.claude-marketplace-audits/ACCEPTED.md`; apply it as the `audit-run-protocol` skill (section 5) describes instead of re-reporting C5-C7 on every run.
+- A team may accept a plan limitation and compensate for it elsewhere, for example with a merge script that waits for the checks. Such a decision is recorded in `.claude-marketplace-audits/ACCEPTED.md`; apply it as the `audit-run-protocol` skill (section 5.1) describes instead of re-reporting C5-C7 on every run.
 - Severity defaults below are *defaults*. Override when the project context warrants it (e.g. a side-project with no users may downgrade signing automation from P1 to P2). Document the override in the finding's `remediation` paragraph.
 
 ## Topic router

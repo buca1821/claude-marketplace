@@ -15,11 +15,11 @@ Examples:
 
 ## Process
 
-### 1. Load performance skill
+### 1. Load the performance skill, when it is available
 
-Load the performance skill for the decision tree and profiling guidance.
+The skill `ios-swift-skills:performance` belongs to another plugin of this marketplace. If the session lists it, load it for its decision tree and profiling guidance. If the session does not, say so in one line and go on with step 2, which does not need it.
 
-Based on the target, the skill will provide the appropriate reference for:
+Based on the target, the skill provides the reference for:
 - SwiftUI view debugging
 - CLI profiling with xctrace
 - Memory, energy, and launch diagnostics

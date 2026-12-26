@@ -44,17 +44,17 @@ Catalog match → `ai_typical: true`, `ai_risk_id: "AI-3.6-001"`. Severity: **P0
 
 ### **AI-3.6-002** — App Transport Security relaxations (`dimension: "3.6"`)
 
-- `NSAllowsArbitraryLoads: true`, broad `NSExceptionDomains`, or `NSExceptionAllowsInsecureHTTPLoads` in a **shipping** target's `Info.plist` (a DEBUG-only or simulator-only relaxation is a P3 note, not a P1).
+- `NSAllowsArbitraryLoads: true`, broad `NSExceptionDomains`, or `NSExceptionAllowsInsecureHTTPLoads` in a **shipping** target's `Info.plist` (a DEBUG-only or simulator-only relaxation is a P3 note).
 - Literal `http://` endpoints in networking code that carry credentials or user data.
 
-Catalog match → `ai_typical: true`, `ai_risk_id: "AI-3.6-002"`. Severity: **P1** default; **P0** when the insecure channel carries credentials. `references`: [`masvs:network`].
+Catalog match → `ai_typical: true`, `ai_risk_id: "AI-3.6-002"`. Severity: **P0** when `NSAllowsArbitraryLoads` disables ATS for the whole shipping app, or when the insecure channel carries credentials; **P1** for a narrower exception. `references`: [`masvs:network`].
 
 ### **AI-3.6-003** — Missing or inaccurate privacy manifest (`dimension: "3.6"`)
 
 - `PrivacyInfo.xcprivacy` **absent** while the code uses required-reason APIs (`UserDefaults`, file timestamps, system boot time, disk space, active keyboard APIs).
 - Manifest **present but stale**: `NSPrivacyAccessedAPITypes` missing an API family the code uses; `NSPrivacyTrackingDomains` not matching endpoints actually contacted; an SDK added in `Package.resolved` with data collection the app-level declarations ignore.
 
-Catalog match → `ai_typical: true`, `ai_risk_id: "AI-3.6-003"`. Severity: **P1** (store rejection risk). `references`: [`apple:review`, `masvs:privacy`].
+Catalog match → `ai_typical: true`, `ai_risk_id: "AI-3.6-003"`. Severity: **P0** when the manifest is **absent** and the code uses a required-reason API: Apple documents that App Store Connect does not accept such an app. **P1** when the manifest is present but incomplete or stale: the same rule covers it, but builds with one category missing have been accepted in practice (observed in one app in September 2026), so it is a rejection risk and not a certain one. `references`: [`apple:review`, `masvs:privacy`].
 
 When `remediation` names an approved reason code, take it from Apple's reason list, not from memory:
 

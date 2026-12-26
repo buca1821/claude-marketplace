@@ -7,6 +7,11 @@ Usage: validate-audit.py [--agent <agent-name>] <stem>.json [<stem>.json ...]
 pair overwritten by another agent fails. A plugin prefix ("ios-audit-agents:")
 is ignored on both sides.
 
+Evidence is checked against the audited repository, taken from the directory
+that holds the JSON: project.git_sha must be one of its commits, every evidence
+path must exist in that commit, and every line must exist in that file. A pair
+validated outside a git repository gets a warning instead.
+
 Prints one ERROR/WARNING line per problem and a final OK/FAILED line per file.
 Exits 1 if any file has errors. Standard library only.
 """
@@ -14,6 +19,7 @@ Exits 1 if any file has errors. Standard library only.
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -43,6 +49,10 @@ MARKDOWN_HEADINGS = (
     "## Suggested remediation tasks",
     "## Methodology notes",
 )
+# Written in the report header when the audited tree had uncommitted changes
+# (audit-run-protocol section 2). Only then may evidence point at a file or a
+# line that the commit does not have.
+UNCOMMITTED_NOTE_RE = re.compile(r"plus uncommitted changes", re.IGNORECASE)
 PASSED_CHECK_TITLE_RE = re.compile(r"^(no|zero)\b.*\b(found|detected)\b", re.IGNORECASE)
 
 
@@ -82,6 +92,103 @@ def is_line(value):
     return is_int(value) or (isinstance(value, str) and re.fullmatch(r"\d+(-\d+)?", value) is not None)
 
 
+def git(root, *args):
+    """Run git in root and return its stdout as bytes, or None if it fails."""
+    try:
+        result = subprocess.run(["git", "-C", str(root), *args], capture_output=True, check=False)
+    except OSError:
+        return None
+    return result.stdout if result.returncode == 0 else None
+
+
+def count_lines(content):
+    return content.count(b"\n") + (0 if content.endswith(b"\n") or not content else 1)
+
+
+class AuditedTree:
+    """The files the audit describes: a commit, the working tree, or both."""
+
+    def __init__(self, root, sha, use_worktree):
+        self.root = root
+        self.sha = sha
+        self.use_worktree = use_worktree
+        self.cache = {}
+
+    def line_count(self, path):
+        """Lines of path, 0 for a directory, or None when path does not exist."""
+        if path not in self.cache:
+            self.cache[path] = self._line_count(path)
+        return self.cache[path]
+
+    def _line_count(self, path):
+        counts = []
+        if self.sha is not None:
+            spec = f"{self.sha}:{path.rstrip('/')}"
+            kind = git(self.root, "cat-file", "-t", spec)
+            if kind is not None and kind.strip() == b"blob":
+                counts.append(count_lines(git(self.root, "cat-file", "blob", spec) or b""))
+            elif kind is not None:
+                counts.append(0)
+        if self.use_worktree:
+            target = self.root / path
+            if target.is_file():
+                counts.append(count_lines(target.read_bytes()))
+            elif target.is_dir():
+                counts.append(0)
+        return max(counts) if counts else None
+
+
+def open_audited_tree(directory, sha, has_uncommitted_note):
+    """Return (tree, error, warning) for the repository that holds directory."""
+    top = git(directory, "rev-parse", "--show-toplevel")
+    if top is None:
+        return None, None, "not inside a git repository; evidence paths and lines were not checked"
+    root = Path(top.decode().rstrip("\n"))
+    if not is_str(sha):
+        return None, None, None  # already reported as a missing field
+    if sha == "uncommitted":
+        return AuditedTree(root, None, True), None, None
+    if not re.fullmatch(r"[0-9a-fA-F]{4,64}", sha) or git(root, "cat-file", "-e", sha + "^{commit}") is None:
+        return None, f"project.git_sha '{sha}' is not a commit of {root}", None
+    return AuditedTree(root, sha, has_uncommitted_note), None, None
+
+
+def check_evidence(finding, where, tree, err):
+    evidence = finding.get("evidence")
+    if not isinstance(evidence, dict):
+        err(f"{where}.evidence is missing or not an object")
+        return
+    if not any(evidence.get(key) for key in ("files", "metrics", "logs")):
+        err(f"{where}.evidence is empty; cite at least one file, metric or log")
+    files = evidence.get("files", [])
+    if not isinstance(files, list):
+        err(f"{where}.evidence.files is not a list")
+        return
+    for entry in files:
+        path = entry.get("path") if isinstance(entry, dict) else None
+        lines = entry.get("lines", []) if isinstance(entry, dict) else []
+        lines_ok = isinstance(lines, list) and all(is_line(n) for n in lines)
+        if not lines_ok:
+            err(f"{where}.evidence lines for '{path}' must be a list of line numbers or 'N-M' ranges")
+        if not is_str(path):
+            err(f"{where}.evidence.files has an entry without a path")
+            continue
+        if path.startswith(("/", "~")) or ".." in Path(path).parts:
+            err(f"{where}.evidence path '{path}' is not relative to the repository root")
+            continue
+        if tree is None:
+            continue
+        total = tree.line_count(path)
+        if total is None:
+            err(f"{where}.evidence path '{path}' does not exist in the audited tree; "
+                "a file that should exist and does not goes in evidence.logs")
+        elif lines_ok:
+            for line in lines:
+                numbers = [int(n) for n in str(line).split("-")]
+                if numbers[0] < 1 or numbers[-1] < numbers[0] or numbers[-1] > total:
+                    err(f"{where}.evidence line {line} is outside '{path}', which has {total} lines")
+
+
 def validate(json_path, catalog, agent=None):
     errors, warnings = [], []
     err, warn = errors.append, warnings.append
@@ -90,7 +197,10 @@ def validate(json_path, catalog, agent=None):
     if not stem_match:
         err(f"file name '{json_path.name}' is not <YYYYMMDDTHHMMSSZ>__<[a-z0-9]{{8}}>.json (spec 1.2)")
     md_path = json_path.with_suffix(".md")
-    if not md_path.is_file():
+    markdown = None
+    if md_path.is_file():
+        markdown = md_path.read_text(encoding="utf-8")
+    else:
         err(f"Markdown sibling '{md_path.name}' is missing (spec 1.2)")
 
     try:
@@ -140,6 +250,13 @@ def validate(json_path, catalog, agent=None):
         err("project.name is missing")
     if not is_str(project.get("git_sha")):
         err("project.git_sha is missing (use \"uncommitted\" outside git)")
+    has_uncommitted_note = markdown is not None and UNCOMMITTED_NOTE_RE.search(markdown) is not None
+    tree, tree_error, tree_warning = open_audited_tree(
+        json_path.resolve().parent, project.get("git_sha"), has_uncommitted_note)
+    if tree_error:
+        err(tree_error)
+    if tree_warning:
+        warn(tree_warning)
 
     scope = record.get("scope")
     if not isinstance(scope, dict):
@@ -229,21 +346,7 @@ def validate(json_path, catalog, agent=None):
         if not (isinstance(references, list) and references and all(is_str(r) for r in references)):
             err(f"{where}.references must list at least one identifier")
 
-        evidence = finding.get("evidence")
-        if evidence is not None:
-            files = evidence.get("files", []) if isinstance(evidence, dict) else None
-            if not isinstance(files, list):
-                err(f"{where}.evidence.files is not a list")
-                files = []
-            for entry in files:
-                path = entry.get("path") if isinstance(entry, dict) else None
-                if not is_str(path):
-                    err(f"{where}.evidence.files has an entry without a path")
-                elif path.startswith(("/", "~")):
-                    err(f"{where}.evidence path '{path}' is absolute; use a path relative to the repository root")
-                lines = entry.get("lines", []) if isinstance(entry, dict) else []
-                if not (isinstance(lines, list) and all(is_line(n) for n in lines)):
-                    err(f"{where}.evidence lines for '{path}' must be a list of line numbers or 'N-M' ranges")
+        check_evidence(finding, where, tree, err)
 
     # Metrics (spec 3.2): must agree with findings
     metrics = record.get("metrics")
@@ -304,8 +407,7 @@ def validate(json_path, catalog, agent=None):
              "notes.dimensions_out_of_plugin_scope was not checked")
 
     # Markdown projection (spec 2.1)
-    if md_path.is_file():
-        markdown = md_path.read_text(encoding="utf-8")
+    if markdown is not None:
         for heading in MARKDOWN_HEADINGS:
             if not re.search(rf"^{re.escape(heading)}\b", markdown, re.MULTILINE):
                 err(f"Markdown lacks the '{heading}' heading (spec 2.1)")

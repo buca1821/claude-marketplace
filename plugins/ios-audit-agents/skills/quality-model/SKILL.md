@@ -9,11 +9,11 @@ This skill is the consultative lens over the plugin's quality model. It tells an
 
 ## Operating rules
 
-- Read the canonical document **once per audit run** and reuse the loaded context for every finding in that run.
+- This skill mirrors what most findings need. Open the canonical document only when it is not enough, and at most **once per audit run**.
 - Every finding emitted by an audit MUST reference exactly one dimension from Section 3 (3.1–3.16).
 - Two dimensions are explicitly **out-of-plugin-scope (manual)** in Section 7.2: `3.1 Product fit & boundaries` and `3.10 Developer experience`. If a candidate finding only belongs to one of these, the agent MUST drop it; it is not auditable by this plugin.
 - Severity uses the **P0–P3** scale defined in Section 2. Do not use other levels (no `critical`, `high`, `medium`, `low`). Do not invent a `confidence` field — the model does not define one.
-- An AI-typical risk MUST be flagged with `ai_typical: true` AND carry a stable risk ID from `AI_RISK_CATALOG.md` (resolved through the `ai-risk-catalog` skill).
+- An AI-typical risk MUST be flagged with `ai_typical: true` and carry its stable risk ID from `AI_RISK_CATALOG.md` (resolved through the `ai-risk-catalog` skill). The ID is omitted only when no catalog entry matches.
 - Every finding MUST cite at least one **backing reference** from Section 6 (Apple HIG, App Review Guidelines, OWASP MASVS, Paul Hudson, Sundell, Wals, van der Lee, ISO/IEC 25010:2023, WCAG 2.2). The reference points to the source, not to the dimension itself.
 
 ## Topic router
@@ -65,7 +65,7 @@ Severity is independent of effort.
 
 1. **Pick the dimension.** If none of `3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.11, 3.12, 3.13, 3.14, 3.15, 3.16` fits, do not emit. Never assign 3.1 or 3.10 — they are out-of-plugin-scope.
 2. **Pick the severity** (P0–P3) per Section 2.
-3. **Decide if it is AI-typical.** If yes, invoke the `ai-risk-catalog` skill, set `ai_typical: true` and attach the catalog ID (`AI-3.X-NNN`).
+3. **Decide if it is AI-typical.** If yes, invoke the `ai-risk-catalog` skill, set `ai_typical: true` and attach the catalog ID (`AI-3.X-NNN`) when an entry matches.
 4. **Pick at least one backing reference** from Section 6 that supports the finding (e.g. Apple HIG section, OWASP MASVS control, Paul Hudson article, etc.).
 5. **Hand off to the `audit-output-format` skill** to serialize the finding into the JSON envelope and the human-readable Markdown report.
 

@@ -253,11 +253,12 @@ the JSON, never the Markdown.
 | `dimension` | string | yes | `"3.X"` from the quality model. |
 | `severity` | enum | yes | `"P0" \| "P1" \| "P2" \| "P3"`. |
 | `title` | string | yes | One-line human title. |
-| `evidence.files` | object[] | optional | `{ path, lines[] }`. |
+| `evidence` | object | yes | At least one entry among `files`, `metrics` and `logs`. |
+| `evidence.files` | object[] | optional | `{ path, lines[] }`. Every path and line exists in the audited commit, or in the working tree when the report declares uncommitted changes. A file whose absence is the finding goes in `evidence.logs`. |
 | `evidence.metrics` | object[] | optional | Free-form metric refs. |
 | `evidence.logs` | object[] | optional | Free-form log refs. |
-| `ai_typical` | boolean | yes | Whether this matches a catalog entry. |
-| `ai_risk_id` | string | required if `ai_typical: true` | Stable ID `AI-3.X-NNN` from `AI_RISK_CATALOG.md`. |
+| `ai_typical` | boolean | yes | Whether the pattern is typical of AI-assisted code. |
+| `ai_risk_id` | string | required if `ai_typical: true` and a catalog entry matches | Stable ID `AI-3.X-NNN` from `AI_RISK_CATALOG.md`. Omitted when no entry matches, with the gap noted in Methodology notes. |
 | `remediation` | string | yes | Action-oriented sentence. |
 | `references` | string[] | yes | Backing references. See 3.4. |
 
@@ -283,6 +284,7 @@ identifier scheme used in the `references` array:
 | `sundell:<topic>` | Swift by Sundell, topic slug |
 | `wals:<topic>` | Donny Wals, topic slug |
 | `vanderlee:<topic>` | Antoine van der Lee, topic slug |
+| `issue:#<number>` | Open issue of the audited repository that already tracks the finding. It accompanies a backing reference and does not replace it |
 
 References that do not fit this list use a free string and may be
 normalized in a future spec version.
