@@ -27,13 +27,7 @@ One agent reads both because they are two questions about the same lines: at eac
 
 ## Step 1 — The case ledger
 
-A script lists every place that handles a failure: discarded errors, `catch` blocks, branches and conditions on a failure, failure logs, `print`, traps. The same commit always gives the same list, and **you answer for every line of it**. That is what makes two audits comparable, and a missed case visible.
-
-```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reliability-cases.py" list <repo> > <working directory>/cases.jsonl
-```
-
-Read the code of each case, with its callers up to the screen, and write one JSON object per case to `<working directory>/verdicts.jsonl`:
+Follow `audit-run-protocol` §8. Your cases are every place that handles a failure: discarded errors, `catch` blocks, branches and conditions on a failure, failure logs, `print`, traps. Read each one with its callers up to the screen, and give two fields, `user` and `team`, instead of `verdict`:
 
 ```json
 {"id": "1f2e3d4c", "in": "ItemStore.load", "user": "misled", "team": "recorded", "finding": "rel-empty-on-error", "reason": "A failed query returns [], and the list says there are no items.", "read": ["App/ListView.swift"]}
@@ -51,32 +45,16 @@ Read the code of each case, with its callers up to the screen, and write one JSO
 | | `unrecorded` | A failure someone would have to diagnose leaves no trace of its cause |
 | | `unsure` | As above |
 
-- `in` repeats the value of the case. Write it from the code you are looking at, not by copying a column: it is what shows a verdict that landed on the neighbouring case.
 - `misled`, `redacted` and `unrecorded` are defects: give the id of the finding that reports them. Several cases can share one finding, and a finding can have a severity of P3. The other values take no finding.
-- `reason` is one sentence about **this** case. `read` lists the other files your verdict rests on.
 - **A defect belongs to the line that loses the information**: the one that turns the error into an empty value, drops the item, picks the wrong message or leaves the cause out of the log. That line gets the defect and the finding, and there can be several. A branch, a flag or a text that only receives, forwards or draws what it was given is not a defect (`told` or `unaffected`, and `recorded` or `unneeded`), even when what it was given was already wrong: name the line that lost it in the finding's evidence.
 - **A branch can be the line that loses it.** `case .empty: break` that leaves an item out without counting it, and a condition that shows the error only when nothing loaded, are defects of that branch.
 - **A failure shown as absence is `misled`**, also for one optional value: a tile that disappears because its query failed looks like data that does not exist. How much it matters goes in the severity (**P3** for an optional detail), not in the verdict.
 - **Part of the result counts.** When some items load and others fail or come back empty, ask what the user sees about the missing ones. An error state that appears only when nothing loaded leaves the partial case `misled`.
 - **A coarse code is not the cause.** An event or a log that turns every unexpected error into one `unknown` or `other` is `unrecorded`, unless the domain and code are kept elsewhere.
-- Judge file by file. Do not answer for a group of cases with one copied reason unless you read each of them.
-- A case with a `carried` field has a verdict from the previous audit, and neither its code nor the files it rests on have changed. Do not judge it again. If it names a finding, report that finding again under the same id.
-
-When the pair is written, check the ledger, and again after every change to the pair:
-
-```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reliability-cases.py" check <pair>.json <working directory>/verdicts.jsonl
-```
-
-It fails while a case has no verdict or a verdict and the findings disagree, and it writes `<stem>.cases.jsonl` next to the pair. Never edit that file by hand, and never write verdicts with a script that decides them.
-
-The ledger does not see a defect that has no such line, for example one that comes from how several correct functions combine. **Step 2 is for those.**
 
 ## Step 2 — Checks beyond the ledger
 
 The sections below say how to judge the cases, and what to look for apart from them. Follow each primary flow from the action to its result once, whatever the ledger says.
-
-The ledger does not carry over the findings of this step. When the repository has an earlier pair of yours, take the findings that no case of its ledger names, check each one against today's code, and report again those that still hold. Then look for new ones: the earlier list is a floor, not the scope.
 
 ### Checks (3.5)
 
@@ -126,7 +104,7 @@ The ledger has these cases. Its four outcomes: deliberate and harmless, or handl
 3. For each case, follow the error in both directions: what can throw here, and what the view shows. Read the view model and the view before writing the finding.
 4. Write in each finding the concrete failure (what fails, what the user sees, what is recorded). If you cannot name a real cause for the failure, it is not a finding.
 5. Build `findings[]` with the dimension of the effect: **3.5** when the user is the one who does not find out, **3.7** when it is the team. One defect gets one finding, never one per dimension.
-6. Write the pair, validate it (`audit-run-protocol` §7) and check the ledger (Step 1). You are not done until both say OK.
+6. Write the pair, validate it (`audit-run-protocol` §7) and check the ledger (§8.4). You are not done until both say OK.
 7. In Methodology notes, give the number of cases per `user` and per `team` value, and explain the `unsure` ones.
 
 ## Output

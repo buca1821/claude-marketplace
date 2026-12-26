@@ -28,7 +28,35 @@ In your work the test targets are the subject: do not apply the exclusion of tes
 
 Count test files and tests per target, by framework (Swift Testing, XCTest), and by kind (unit, snapshot, UI, performance, diagnostics). Read what the test plans include and exclude: a test in no plan never runs. Put the table in the report, not as a finding.
 
-## Step 2 — Checks
+## Step 2 — Answer the case ledger
+
+Follow `audit-run-protocol` §8. The question of each kind:
+
+| `kind` | Question |
+|---|---|
+| `failure path` | This function of the app handles or throws a failure. Does a test make it fail and check the result? |
+| `test without assertion` | What makes this test fail? |
+| `wait` | Can the test fail, or pass, because of how long something took? |
+| `disabled test` | Is there a reason, and does it still hold? |
+| `shared state` | Can another test, or the settings of the machine, change the result? |
+
+For a `failure path`:
+
+- `sound` — a test makes this function, or a caller, fail that way and checks what comes out. Name the test in the reason and its file in `read`.
+- `harmless` — there is no such test, and if the function handled the failure wrongly, no data would be lost and nobody would be told something false.
+- `defect` — there is no such test, and a wrong handling would lose or damage the user's data, or tell them something false. Join the functions of one flow in one finding.
+
+**Find the test before you say there is none.** Search the test targets for the name of the type and of the function, and for the protocol its mock implements. A failure that a mock returns to a caller tests the caller, not the function that is mocked. A function that has several failures is `sound` when the ones that matter are tested; name the rest in the reason.
+
+A `wait` that returns as soon as its condition holds is `sound` when running out of time fails the test, whatever its limit. It is a `defect` when the limit is a number of `Task.yield()`, when the test goes on after running out, or when the time itself decides what is checked.
+
+**A defect belongs to the function of the app that has no test**, or to the line of the test that is wrong. A helper that waits or reads a shared value is the defect, and the tests that call it are not cases. The ledger leaves out the functions in files that declare views: UI tests or the checks below cover them.
+
+A `defect` is judged again in every audit, because a test written later does not change the function that lacked it.
+
+## Step 3 — The checks, and what the ledger does not see
+
+These sections say how to judge the cases, and what to look for apart from them: correct results without a reference, assertions that cannot fail, snapshots, and what the coverage number leaves out.
 
 ### Tests that prove nothing (**AI-3.8-002**)
 
@@ -72,10 +100,10 @@ A percentage below a number you have in mind is not a finding. The project's own
 ## Process
 
 1. Run **Mandatory prelude** and **Step 1**.
-2. Run the searches over **all** test files. Use a script for tests without assertions, and `Read` each candidate before it enters the report.
+2. List the cases (**Step 2**) and judge them all. Then go through **Step 3**.
 3. Read in full the tests of the flows you chose in "What has no test"; say in Methodology notes which flows you chose and why, and which test files you only searched.
 4. In each finding, name a change in the app that would break it and leave the suite green. If there is none, it is not a finding.
-5. Build `findings[]`, write the pair and validate it (`audit-run-protocol` §7).
+5. Build `findings[]`, write the pair, validate it (`audit-run-protocol` §7) and check the ledger (§8.4).
 
 ## Output
 

@@ -1,7 +1,7 @@
 {
   "name": "ios-audit-agents",
-  "version": "1.9.0",
-  "description": "Eleven iOS audit agents and a finding verifier + /run-audits + /performance-audit; QUALITY_FRAMEWORK (EN/ES), AI_RISK_CATALOG, AUDIT_OUTPUT_SPEC, MERGE_AUDITS; skills quality-model, ai-risk-catalog, audit-output-format, ci-cd-checklist (applied by ci-cd-auditor), audit-run-protocol (preloaded by every agent); scripts/validate-audit.py, scripts/inspect-xcstrings.py and scripts/reliability-cases.py; paired Markdown+JSON under .claude-marketplace-audits/ plus a readable report per run",
+  "version": "1.10.0",
+  "description": "Eleven iOS audit agents and a finding verifier + /run-audits + /performance-audit; QUALITY_FRAMEWORK (EN/ES), AI_RISK_CATALOG, AUDIT_OUTPUT_SPEC, MERGE_AUDITS; skills quality-model, ai-risk-catalog, audit-output-format, ci-cd-checklist (applied by ci-cd-auditor), audit-run-protocol (preloaded by every agent); scripts/validate-audit.py, scripts/inspect-xcstrings.py and scripts/audit-cases.py; paired Markdown+JSON under .claude-marketplace-audits/ plus a readable report per run",
   "author": { "name": "Luis Enrique Lopez" },
   "keywords": ["ios", "audit", "agents", "code-quality"]
 }

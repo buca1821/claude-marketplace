@@ -31,7 +31,26 @@ You do **not** own deprecated API migration (**3.15**), structural code health (
 - **Include:** UIKit view controllers and cells when the app uses UIKit (`*ViewController.swift`, `*Cell.swift`).
 - **Exclude:** tests, previews-only files if clearly `#Preview`-only and not shipped (unless user asks).
 
+## Answer the case ledger
+
+Follow `audit-run-protocol` §8. The question of each kind:
+
+| `kind` | Question | Dimension |
+|---|---|---|
+| `control` | Does VoiceOver say what it is, what it does and its state, and can it be touched and activated by every means? | 3.13 |
+| `gesture` | Is there another way to do the same: a button, an accessibility action? | 3.13 |
+| `image` | Is it hidden or silent when it decorates, and described when it informs? | 3.13 |
+| `fixed size` | At the largest text sizes, can the user still read or reach everything? | 3.13 |
+| `motion` | Does it respect Reduce Motion when it moves, scrolls, zooms or repeats? | 3.13 |
+| `presentation` | Can the user leave it, is it the kind that similar destinations use, and does it confirm what cannot be undone? | 3.12 |
+
+**A defect belongs to the declaration that can fix it.** When a shared component lacks the label, the defect is the component's case, and the screens that use it are `sound`. When a component takes the label from its caller and a caller leaves it out, the defect is the caller's case. An `image` inside a `control` that has a good label is `sound`.
+
+A `Label` or a `Button` with a visible title already has a name, and a `simultaneousGesture` or a context menu that repeats a visible action is `sound`. Say in the reason where the name comes from. Reading does not settle contrast or how something sounds: when the verdict depends on it, it is `unsure`.
+
 ## Catalog-backed checks
+
+These checks and the next ones say how to judge the cases, and what to look for apart from them: missing states, structure, navigation as a whole, and colors.
 
 ### **AI-3.12-001** — Computed-property views replacing real subviews (`dimension: "3.12"`)
 
@@ -78,12 +97,12 @@ Do **not** count purely **localization key** issues as 3.12/3.13 unless they als
 ## Process
 
 1. Run **Mandatory prelude**.
-2. Select high-value UI paths from the tracked file list; cap deep reads if the tree is huge — sample largest files and representative features.
-3. `Grep` for catalog patterns and the table above.
-4. `Read` flagged files to avoid false positives (decoratives, `Label` with title + icon, system `ToolbarItem` placements).
+2. List the cases (**Answer the case ledger**) and judge them all.
+3. For what the ledger does not list, select the primary flows and go through the catalog patterns and the table above.
+4. `Read` the code of every case and candidate to avoid false positives (decoratives, `Label` with title + icon, system `ToolbarItem` placements).
 5. Emit `findings[]` with `dimension` `"3.12"` or `"3.13"`.
 6. Compute `metrics.by_dimension` for both keys.
-7. Write the Markdown + JSON pair under `.claude-marketplace-audits/` and validate it (`audit-run-protocol` §7).
+7. Write the Markdown + JSON pair under `.claude-marketplace-audits/` and validate it (`audit-run-protocol` §7). Then check the ledger (§8.4).
 
 ## Output
 

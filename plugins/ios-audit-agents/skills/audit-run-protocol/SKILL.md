@@ -167,3 +167,58 @@ The script checks the file name, the Markdown sibling, every required field of `
 6. **You disagree** — leave the finding as it is and answer with the evidence, `path:line` or a command and its output.
 
 Then recompute `metrics` and `notes`, and rewrite both files of your own pair (section 7.2). Add a subsection named "Verification" to Methodology notes with the number of findings corrected, the ID and reason of each one removed, and each verdict you rejected. Validate the pair again (section 7.3) and end your answer with the validator's last line and the verdicts you rejected.
+
+## 8. The case ledger
+
+This section is for the auditors whose instructions have a step named "Answer the case ledger". A script lists the places the auditor has to judge. The same commit always gives the same list, and **you answer for every line of it**. That is what makes two audits comparable, and a missed case visible.
+
+### 8.1 List the cases
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/audit-cases.py" list <agent> <repo> > <working directory>/cases.jsonl
+```
+
+Each line has an `id`, a `kind`, the place (`path`, `line`, `end`), the function or key it is in (`in`) and the start of its text. Previews, tests and dependencies are left out, except where the tests are the subject.
+
+### 8.2 Judge them
+
+Read the code of each case, and what it depends on, and write one JSON object per case to `<working directory>/verdicts.jsonl`:
+
+```json
+{"id": "1f2e3d4c", "in": "ItemStore.load", "verdict": "defect", "finding": "conc-late-answer-wins", "reason": "A second load does not cancel the first, and the older answer can arrive last.", "read": ["App/ListView.swift"]}
+```
+
+| `verdict` | When |
+|---|---|
+| `sound` | The answer to the question of its kind is good. The reason says what makes it good |
+| `harmless` | The answer is bad, and you can name no effect on anybody. The reason says why there is none |
+| `defect` | The answer is bad and you can name the effect. It needs the id of the finding that reports it |
+| `unsure` | Reading cannot settle it. The reason says what would |
+
+`reliability-auditor` gives the two fields of its own table instead of `verdict`.
+
+- **Each kind has one question**, in the table of your instructions. Answer that one and no other: a defect you see that belongs to the question of another case goes to that case.
+- `in` repeats the value of the case. Write it from the code you are looking at, not by copying a column: it is what shows a verdict that landed on the neighbouring case.
+- `reason` is one sentence about **this** case. `read` lists the other files your verdict rests on. When one of them changes, the next audit judges the case again, so a file left out keeps a stale verdict alive.
+- Code behind a feature flag or a compilation condition is judged as if it shipped, unless it only exists in debug builds. That it is switched off today goes in the severity.
+- `harmless` is not a small defect. If you can write who notices what, it is a `defect`, with the severity it deserves.
+- Several cases can share one finding, and a finding can have a severity of P3. How much a defect matters goes in the severity, not in the verdict.
+- A code that a project rule, an accepted exception or a comment with its reason justifies (sections 4 to 6) is `sound`, and the reason names it.
+- Judge file by file. Do not answer for a group of cases with one copied reason unless you read each of them. Never write verdicts with a script that decides them.
+- A case with a `carried` field has a verdict from the previous audit, and neither its code nor the files it rests on have changed. Do not judge it again. If it names a finding, report that finding again under the same id.
+
+### 8.3 Look beyond them
+
+The ledger does not see a defect without such a line, for example one that comes from how several correct functions combine, or from something that is missing. The other checks of your instructions are for those, and they are not optional.
+
+The ledger does not carry over the findings of those checks. When the repository has an earlier pair of yours, take the findings that no case of its ledger names, check each one against today's code, and report again those that still hold. Then look for new ones: the earlier list is a floor, not the scope.
+
+### 8.4 Check the ledger
+
+When the pair is written, and again after every change to the pair:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/audit-cases.py" check <pair>.json <working directory>/verdicts.jsonl
+```
+
+It fails while a case has no verdict or a verdict and the findings disagree, and it writes `<stem>.cases.jsonl` next to the pair. Never edit that file by hand. You are not done until this check and the one of section 7.3 say OK. In Methodology notes, give the number of cases per verdict and explain the `unsure` ones.

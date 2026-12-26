@@ -46,8 +46,9 @@ ID_PREFIXES = {
     "testing-auditor": "test-",
     "ux-accessibility-auditor": "ux-",
 }
-# Agents that must answer for every case a script lists; `*-cases.py check` writes the file.
-LEDGER_AGENTS = {"reliability-auditor"}
+# Agents that must answer for every case a script lists; `audit-cases.py check` writes the file.
+LEDGER_AGENTS = {"concurrency-auditor", "localization-auditor", "reliability-auditor", "security-privacy-auditor",
+                 "testing-auditor", "ux-accessibility-auditor"}
 MARKDOWN_HEADINGS = (
     "# Audit report",
     "## Executive summary",
@@ -424,20 +425,22 @@ def validate(json_path, catalog, agent=None):
                 err(f"Markdown does not mention finding '{finding_id}'")
 
     if len(agents_used) == 1 and agents_used[0] in LEDGER_AGENTS:
-        check_ledger(json_path, seen_ids, err)
+        check_ledger(json_path, agents_used[0], seen_ids, err)
     return errors, warnings
 
 
-def check_ledger(json_path, finding_ids, err):
-    """The ledger exists and names only findings of this pair."""
+def check_ledger(json_path, agent, finding_ids, err):
+    """The ledger exists, belongs to this agent and names only findings of this pair."""
     ledger = json_path.with_suffix(".cases.jsonl")
     try:
         lines = [json.loads(line) for line in ledger.read_text(encoding="utf-8").splitlines()]
     except (OSError, json.JSONDecodeError) as exc:
-        err(f"cannot read the case ledger, run the agent's '*-cases.py check': {exc}")
+        err(f"cannot read the case ledger, run 'audit-cases.py check': {exc}")
         return
+    if not lines or lines[0].get("agent", agent) != agent:
+        err(f"the case ledger is not of {agent}")
     for finding in sorted({line["finding"] for line in lines if line.get("finding")} - finding_ids):
-        err(f"the case ledger names finding '{finding}', which is not in the pair; run '*-cases.py check' again")
+        err(f"the case ledger names finding '{finding}', which is not in the pair; run 'audit-cases.py check' again")
 
 
 def main(argv):

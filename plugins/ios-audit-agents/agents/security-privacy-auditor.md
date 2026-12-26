@@ -33,7 +33,32 @@ You do **not** own secrets inside **CI configuration files** (**3.9** — `ci-cd
 
 You audit secrets, so the output spec Section 4 applies with extra force: **never reproduce a secret value** in evidence, Markdown, or JSON — record location (`path:line`) and **type** ("live-looking API key", "OAuth client secret") only. When in doubt, redact.
 
+## Answer the case ledger
+
+Follow `audit-run-protocol` §8. The question of each kind:
+
+| `kind` | Question |
+|---|---|
+| `possible secret` | Is the value a real secret that ships with the app? The script withholds it; open the file, and never copy it |
+| `storage` | Is what is stored as sensitive as its place allows: Keychain for credentials, file protection and backup for personal data? |
+| `log` | Can the message carry personal data or a credential in a form a third party can read? |
+| `telemetry` | Can the event or its parameters carry personal or sensitive data, or be sent without the consent the app promises? |
+| `network` | Does the request go over TLS, with its credentials in a header or body and not in the address, and without weakened checks? |
+| `address` | Is it `https`, and is it a destination the app may contact or open? |
+| `crypto` | Does the algorithm fit its purpose? |
+| `entrance` | Is what comes from outside checked before it is used? |
+| `configuration` | Is the declaration true, needed and no wider than what the code does? |
+| `required reason` | Is this API family declared in the privacy manifest with a code that allows this use? |
+
+**For `telemetry`, the project's own document decides.** When the project says which data its events may carry, an event it allows is `sound` and one it forbids is a `defect`; quote the line in the reason. If you think the document allows too much, or that it contradicts a store rule, write one finding about the document, outside the ledger, and leave its events `sound`. Without a document, a `defect` is an identifier of a person, free text, or a value read from the user's health, location, contacts or messages; a count of what the user did in the app is not.
+
+**A defect belongs to the line that lets the data out or makes the false declaration.** A function that only receives or forwards the value is `sound`: name it in the finding's evidence. A missing declaration has no `configuration` case; it belongs to the `required reason` case of its family, or to the checks below.
+
+The redaction rule above also applies to `reason`: the ledger is committed to the repository.
+
 ## Catalog-backed checks
+
+These checks and the next ones say how to judge the cases, and what to look for apart from them: declarations that are missing, SDKs, and data that crosses several functions.
 
 ### **AI-3.6-001** — Hardcoded secrets or unsafe storage (`dimension: "3.6"`)
 
@@ -86,11 +111,11 @@ Codes that look alike carry different permissions. A test run on 2026-09-25 prop
 
 1. Run **Mandatory prelude**.
 2. List the tracked configuration surface (`git ls-files '*Info.plist' '*.strings' '*.entitlements' '*.xcprivacy' '*.xcconfig' '*.pbxproj' '*Package.resolved'`) and map it to shipping targets.
-3. `Grep` sources for secret-like literals, `UserDefaults`/`@AppStorage` credential writes, Keychain accessibility classes, `http://`, `privacy: .public`, permission-gated frameworks, required-reason APIs.
-4. `Read` every candidate for false-positive control (placeholder vs live-looking, DEBUG-gated, test-only) before emitting.
+3. List the cases (**Answer the case ledger**) and judge them all. Then `Grep` for what the ledger does not list: permission-gated frameworks, SDKs of the lockfile, declarations that are missing.
+4. `Read` every case and candidate for false-positive control (placeholder vs live-looking, DEBUG-gated, test-only) before emitting.
 5. Emit `findings[]` with `dimension: "3.6"`; apply the redaction rule above to every evidence entry.
 6. Compute `metrics.by_dimension` for `"3.6"`.
-7. Write the Markdown + JSON pair under `.claude-marketplace-audits/` and validate it (`audit-run-protocol` §7).
+7. Write the Markdown + JSON pair under `.claude-marketplace-audits/` and validate it (`audit-run-protocol` §7). Then check the ledger (§8.4).
 
 ## Output
 
