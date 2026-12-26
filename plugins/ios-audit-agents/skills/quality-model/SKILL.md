@@ -36,14 +36,14 @@ This skill is the consultative lens over the plugin's quality model. It tells an
 | 3.1 | Product fit & boundaries | `out-of-plugin-scope (manual)` |
 | 3.2 | Architecture & modularity | `agent: architecture-auditor` |
 | 3.3 | Domain model integrity | `agent: architecture-auditor` (extension) |
-| 3.4 | State, concurrency & data races | `planned: concurrency-auditor`, partially `agent: code-health-auditor` |
-| 3.5 | Reliability & error handling | `planned: reliability-auditor` |
+| 3.4 | State, concurrency & data races | `agent: concurrency-auditor` |
+| 3.5 | Reliability & error handling | `agent: reliability-auditor` |
 | 3.6 | Security & privacy | `agent: security-privacy-auditor` |
-| 3.7 | Observability & telemetry | `planned: observability-auditor` |
-| 3.8 | Testing strategy | `planned: testing-strategy-auditor` |
+| 3.7 | Observability & telemetry | `agent: reliability-auditor` |
+| 3.8 | Testing strategy | `agent: testing-auditor` |
 | 3.9 | CI/CD & release engineering | `agent: ci-cd-auditor` (`skill: ci-cd-checklist`) |
 | 3.10 | Developer experience | `out-of-plugin-scope (manual)` |
-| 3.11 | Localization & i18n | `planned: localization-auditor` |
+| 3.11 | Localization & i18n | `agent: localization-auditor` |
 | 3.12 | UX & UI quality | `agent: ux-accessibility-auditor` |
 | 3.13 | Accessibility | `agent: ux-accessibility-auditor` |
 | 3.14 | Performance & energy | `agent: performance-auditor` |

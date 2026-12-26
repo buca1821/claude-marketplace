@@ -47,7 +47,7 @@ Identical to other auditors:
 ## What you do NOT own
 
 - **3.14** runner cost / Instruments — `performance-auditor`
-- **3.8** test design quality — `planned: testing-strategy-auditor` (you only check that tests **run** and are **gated** where applicable)
+- **3.8** test design quality — `testing-auditor` (you only check that tests **run** and are **gated** where applicable)
 - **3.6** deep secret handling — `security-privacy-auditor` (C14 stays 3.9 per skill)
 
 ## Language

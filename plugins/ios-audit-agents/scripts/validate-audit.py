@@ -38,8 +38,12 @@ ID_PREFIXES = {
     "architecture-auditor": "arch-",
     "ci-cd-auditor": "cicd-",
     "code-health-auditor": "code-health-",
+    "concurrency-auditor": "conc-",
+    "localization-auditor": "l10n-",
     "performance-auditor": "perf-",
+    "reliability-auditor": "rel-",
     "security-privacy-auditor": "sec-",
+    "testing-auditor": "test-",
     "ux-accessibility-auditor": "ux-",
 }
 MARKDOWN_HEADINGS = (

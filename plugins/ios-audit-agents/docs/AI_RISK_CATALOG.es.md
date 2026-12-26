@@ -323,23 +323,28 @@ Cada riesgo incluye:
 ### AI-3.11-001 — Strings visibles hardcodeados
 
 - **Estado:** common knowledge.
-- **Descripción:** texto mostrado al usuario escrito directamente en
-  vistas en lugar de pasar por `String(localized:)` o un string
-  catalog.
-- **Manifestación IA:** la IA escribe `Text("Save")` por ser la
-  expresión correcta más corta para el prompt.
-- **Ejemplo:** `Text("Continue")` en lugar de
-  `Text(String(localized: "common.continue"))`.
+- **Descripción:** texto mostrado al usuario que ningún string catalog
+  puede traducir. El literal de `Text("Save")` es un
+  `LocalizedStringKey`, así que solo está hardcodeado cuando el
+  catálogo no tiene esa clave; un valor `String` no se busca nunca.
+- **Manifestación IA:** la IA construye el texto como `String` en un
+  view model o en un tipo de error, o añade un literal sin su entrada
+  en el catálogo.
+- **Ejemplo:** `let title = "Continue"` mostrado con `Text(title)`, en
+  lugar de `String(localized: "common.continue")`.
 - **Fuentes:** documentación oficial de localización de Apple.
 
 ### AI-3.11-002 — Formato sin conciencia de locale
 
 - **Estado:** common knowledge.
 - **Descripción:** números, fechas y monedas formateados por
-  interpolación de strings o por un formatter sin locale explícito,
-  produciendo salida incorrecta para locales no por defecto.
-- **Manifestación IA:** la IA escribe `"\(price) €"` o
-  `NumberFormatter()` sin setear `locale`.
+  interpolación de strings o con un formato fijo, con salida incorrecta
+  en otras regiones. Los formatters usan por defecto el locale actual,
+  que es correcto para el usuario e incorrecto para ficheros y
+  peticiones.
+- **Manifestación IA:** la IA escribe `"\(price) €"`, o un
+  `DateFormatter` con `dateFormat` fijo para un fichero sin asignarle
+  el locale `en_US_POSIX`.
 - **Ejemplo:** `Text("$\(price)")` para un precio mostrado a un
   usuario francés.
 - **Fuentes:** documentación oficial de localización de Apple.

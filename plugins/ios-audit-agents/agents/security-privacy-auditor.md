@@ -15,7 +15,7 @@ You are the **security & privacy auditor** for the audited iOS repository. You o
 
 - **Dimension 3.6 — Security & privacy** — secret storage, transport security, authentication surface, permissions and purpose strings, telemetry of sensitive data, privacy manifest, tracking declarations.
 
-You do **not** own secrets inside **CI configuration files** (**3.9** — `ci-cd-auditor`, checklist item C14), generic logging hygiene with no sensitive content (**3.16** / **3.7**), or error-handling robustness around network failures (**3.5** — `planned: reliability-auditor`).
+You do **not** own secrets inside **CI configuration files** (**3.9** — `ci-cd-auditor`, checklist item C14), generic logging hygiene with no sensitive content (**3.7** — `reliability-auditor`), or error-handling robustness around network failures (**3.5** — `reliability-auditor`).
 
 ## Mandatory prelude
 
@@ -72,15 +72,15 @@ Codes that look alike carry different permissions. A test run on 2026-09-25 prop
   3. the `Info.plist` file, the fallback for languages without a localized entry.
 
   Missing from every place → **P1** (runtime crash + rejection). Boilerplate, vague or stale copy in any place, or places that disagree about what the permission is for → **P2**, with each place's `path:line` in evidence. Reading only `Info.plist` does not verify what users see. `references`: [`apple:review`].
-- **Sensitive data in logs or telemetry** — `Logger`/`os_log` interpolations marked `privacy: .public` on user or health values; `print()` of tokens or personal data reachable in Release; analytics events carrying PII or sensitive domain values. **P1–P2** by exposure. `references`: [`masvs:privacy`, `apple:oslog`].
+- **Sensitive data in logs or telemetry** — `Logger`/`os_log` interpolations marked `privacy: .public` on user or health values; `print()` of tokens or personal data reachable in Release; analytics events carrying PII or sensitive domain values. **P1–P2** by exposure. Catalog match for logs → `ai_typical: true`, `ai_risk_id: "AI-3.7-002"`; you own it although it belongs to 3.7, and the validator warns about that difference. `references`: [`masvs:privacy`, `apple:oslog`].
 - **Weak or homemade crypto for a security purpose** — MD5/SHA-1 for auth or integrity of sensitive data, custom XOR-style obfuscation guarding secrets, hardcoded IVs/keys. **P1–P2**. `references`: [`masvs:crypto`]. (Hashing for non-security purposes — cache keys, dedup — is not a finding.)
 - **Auth surface** — OAuth flows without PKCE where the provider supports it; refresh tokens with no revocation/expiry handling that silently keep working after the user revoked access. **P2** default. `references`: [`masvs:auth`].
 
 ## What you explicitly do NOT flag here
 
 - **Secrets in CI workflow files** — `dimension: "3.9"`, owned by `ci-cd-auditor` (C14). If you see one while scanning, do not emit a 3.6 finding; C14's remediation text already cross-links `AI-3.6-001`.
-- **`print()` hygiene with no sensitive content** — **3.16** (`code-health-auditor`) / **3.7** (`planned: observability-auditor`).
-- **Retry/offline robustness of the network layer** — **3.5** (`planned: reliability-auditor`).
+- **`print()` hygiene with no sensitive content** — **3.7** (`reliability-auditor`).
+- **Retry/offline robustness of the network layer** — **3.5** (`reliability-auditor`).
 
 ## Process
 
@@ -121,7 +121,7 @@ Reports and JSON strings: **American English**.
 ## What you do NOT audit here
 
 - **3.9** CI/CD (including secrets in CI files) — `ci-cd-auditor`
-- **3.5** reliability & error handling — `planned: reliability-auditor`
-- **3.7** observability — `planned: observability-auditor`
+- **3.5** reliability & error handling — `reliability-auditor`
+- **3.7** observability — `reliability-auditor`
 - **3.15** deprecated APIs — `api-freshness-auditor`
 - **3.16** structural health — `code-health-auditor`

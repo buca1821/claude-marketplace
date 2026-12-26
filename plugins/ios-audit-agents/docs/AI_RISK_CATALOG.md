@@ -314,22 +314,26 @@ Each risk entry includes:
 ### AI-3.11-001 — Hardcoded user-visible strings
 
 - **Status:** common knowledge.
-- **Description:** Text shown to users is written directly in views
-  instead of going through `String(localized:)` or a string catalog.
-- **AI manifestation:** AI writes `Text("Save")` because it is the
-  shortest correct expression for the prompt.
-- **Example:** `Text("Continue")` instead of
-  `Text(String(localized: "common.continue"))`.
+- **Description:** Text shown to users that no string catalog can
+  translate. A literal in `Text("Save")` is a `LocalizedStringKey`, so
+  it is hardcoded only when the catalog lacks that key; a `String`
+  value is never looked up.
+- **AI manifestation:** AI builds the text as a `String` in a view
+  model or an error type, or adds a literal without its catalog entry.
+- **Example:** `let title = "Continue"` shown with `Text(title)`,
+  instead of `String(localized: "common.continue")`.
 - **Sources:** Apple Localization documentation.
 
 ### AI-3.11-002 — Locale-naive formatting
 
 - **Status:** common knowledge.
 - **Description:** Numbers, dates and currencies are formatted by
-  string interpolation or by a formatter without an explicit locale,
-  producing wrong output for non-default locales.
-- **AI manifestation:** AI writes `"\(price) €"` or
-  `NumberFormatter()` without setting `locale`.
+  string interpolation or by a fixed format, producing wrong output for
+  other regions. Formatters use the current locale by default, which is
+  right for the user and wrong for files and requests.
+- **AI manifestation:** AI writes `"\(price) €"`, or a
+  `DateFormatter` with a fixed `dateFormat` for a file without setting
+  the `en_US_POSIX` locale.
 - **Example:** `Text("$\(price)")` for a price displayed to a French
   user.
 - **Sources:** Apple Localization documentation.

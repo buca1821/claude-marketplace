@@ -174,8 +174,7 @@ Status legend for **Operationalized by**:
 - **Signals & checks** — Swift 6 mode considered or planned; data race
   warnings clean; long-running tasks have explicit cancellation; no
   `.main.async` band-aids covering an isolation problem.
-- **Operationalized by** — `planned: concurrency-auditor`.
-  Until then, partially covered by `agent: code-health-auditor`.
+- **Operationalized by** — `agent: concurrency-auditor`.
 - **Backing references** — Donny Wals, Antoine van der Lee
   (Swift Concurrency); Apple Swift Concurrency documentation;
   ISO/IEC 25010:2023 — Reliability.
@@ -190,7 +189,7 @@ Status legend for **Operationalized by**:
 - **Signals & checks** — errors surface to the user with actionable
   messaging; explicit retry/offline strategy on network failures;
   crash-free target defined; no swallowed errors in production paths.
-- **Operationalized by** — `planned: reliability-auditor`.
+- **Operationalized by** — `agent: reliability-auditor`.
 - **Backing references** — ISO/IEC 25010:2023 — Reliability.
 
 ### 3.6 Security & privacy
@@ -220,7 +219,7 @@ Status legend for **Operationalized by**:
 - **Signals & checks** — `OSLog` with subsystem and category, not `print`;
   MetricKit (or equivalent) integrated; consistent log levels; no PII
   in logs.
-- **Operationalized by** — `planned: observability-auditor`.
+- **Operationalized by** — `agent: reliability-auditor`.
 - **Backing references** — Apple OSLog and MetricKit documentation.
 
 ### 3.8 Testing strategy
@@ -233,7 +232,7 @@ Status legend for **Operationalized by**:
 - **Signals & checks** — meaningful unit coverage on logic-heavy code;
   UI tests use page-object or equivalent abstraction; snapshot baselines
   reviewed when changed; tests run on CI as a gate.
-- **Operationalized by** — `planned: testing-strategy-auditor`.
+- **Operationalized by** — `agent: testing-auditor`.
 - **Backing references** — Apple Swift Testing documentation;
   ISO/IEC 25010:2023 — Functional Suitability.
 
@@ -275,7 +274,7 @@ Status legend for **Operationalized by**:
 - **Signals & checks** — all user-visible strings come from a string
   catalog; plural rules defined where needed; locale-aware formatters;
   lint/script reporting missing or unused keys.
-- **Operationalized by** — `planned: localization-auditor`.
+- **Operationalized by** — `agent: localization-auditor`.
 - **Backing references** — Apple Localization documentation.
 
 ### 3.12 UX & UI quality
@@ -514,14 +513,14 @@ Grouped by what they bring to this specification.
 | 3.1 | Product fit & boundaries | `out-of-plugin-scope (manual)` |
 | 3.2 | Architecture & modularity | `agent: architecture-auditor` |
 | 3.3 | Domain model integrity | `agent: architecture-auditor` (extension) |
-| 3.4 | State, concurrency & data races | `planned: concurrency-auditor`, partially `agent: code-health-auditor` |
-| 3.5 | Reliability & error handling | `planned: reliability-auditor` |
+| 3.4 | State, concurrency & data races | `agent: concurrency-auditor` |
+| 3.5 | Reliability & error handling | `agent: reliability-auditor` |
 | 3.6 | Security & privacy | `agent: security-privacy-auditor` |
-| 3.7 | Observability & telemetry | `planned: observability-auditor` |
-| 3.8 | Testing strategy | `planned: testing-strategy-auditor` |
+| 3.7 | Observability & telemetry | `agent: reliability-auditor` |
+| 3.8 | Testing strategy | `agent: testing-auditor` |
 | 3.9 | CI/CD & release engineering | `agent: ci-cd-auditor` (`skill: ci-cd-checklist`) |
 | 3.10 | Developer experience | `out-of-plugin-scope (manual)` |
-| 3.11 | Localization & i18n | `planned: localization-auditor` |
+| 3.11 | Localization & i18n | `agent: localization-auditor` |
 | 3.12 | UX & UI quality | `agent: ux-accessibility-auditor` |
 | 3.13 | Accessibility | `agent: ux-accessibility-auditor` |
 | 3.14 | Performance & energy | `agent: performance-auditor` |

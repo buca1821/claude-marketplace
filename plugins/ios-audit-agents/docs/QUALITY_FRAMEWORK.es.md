@@ -191,8 +191,7 @@ Leyenda de **Operativizado por**:
   avisos de data race limpios; tareas largas con cancelación
   explícita; sin parches `.main.async` que tapan un problema de
   aislamiento.
-- **Operativizado por** — `planned: concurrency-auditor`. Hasta
-  entonces, parcialmente cubierto por `agent: code-health-auditor`.
+- **Operativizado por** — `agent: concurrency-auditor`.
 - **Referencias de respaldo** — Donny Wals, Antoine van der Lee
   (Swift Concurrency); documentación oficial de Swift Concurrency;
   ISO/IEC 25010:2023 — Reliability.
@@ -209,7 +208,7 @@ Leyenda de **Operativizado por**:
   accionables; estrategia explícita de retry/offline en fallos de red;
   objetivo crash-free definido; sin errores tragados en rutas de
   producción.
-- **Operativizado por** — `planned: reliability-auditor`.
+- **Operativizado por** — `agent: reliability-auditor`.
 - **Referencias de respaldo** — ISO/IEC 25010:2023 — Reliability.
 
 ### 3.6 Seguridad y privacidad
@@ -241,7 +240,7 @@ Leyenda de **Operativizado por**:
 - **Señales y checks** — `OSLog` con subsistema y categoría, no
   `print`; MetricKit (o equivalente) integrado; niveles de log
   consistentes; sin PII en logs.
-- **Operativizado por** — `planned: observability-auditor`.
+- **Operativizado por** — `agent: reliability-auditor`.
 - **Referencias de respaldo** — documentación oficial de OSLog y
   MetricKit.
 
@@ -256,7 +255,7 @@ Leyenda de **Operativizado por**:
 - **Señales y checks** — cobertura unitaria significativa en código
   con lógica; UI tests con page-object o equivalente; baselines de
   snapshot revisadas al cambiar; tests en CI como gate.
-- **Operativizado por** — `planned: testing-strategy-auditor`.
+- **Operativizado por** — `agent: testing-auditor`.
 - **Referencias de respaldo** — documentación oficial de Swift Testing;
   ISO/IEC 25010:2023 — Functional Suitability.
 
@@ -304,7 +303,7 @@ Leyenda de **Operativizado por**:
   string catalog; reglas de plural definidas donde aplica; formatters
   conscientes de locale; lint/script reportando claves faltantes o no
   usadas.
-- **Operativizado por** — `planned: localization-auditor`.
+- **Operativizado por** — `agent: localization-auditor`.
 - **Referencias de respaldo** — documentación oficial de localización
   de Apple.
 
@@ -556,14 +555,14 @@ Agrupadas por lo que aportan a esta especificación.
 | 3.1 | Encaje de producto y límites | `out-of-plugin-scope (manual)` |
 | 3.2 | Arquitectura y modularidad | `agent: architecture-auditor` |
 | 3.3 | Integridad del modelo de dominio | `agent: architecture-auditor` (extensión) |
-| 3.4 | Estado, concurrencia y data races | `planned: concurrency-auditor`, parcialmente `agent: code-health-auditor` |
-| 3.5 | Fiabilidad y manejo de errores | `planned: reliability-auditor` |
+| 3.4 | Estado, concurrencia y data races | `agent: concurrency-auditor` |
+| 3.5 | Fiabilidad y manejo de errores | `agent: reliability-auditor` |
 | 3.6 | Seguridad y privacidad | `agent: security-privacy-auditor` |
-| 3.7 | Observabilidad y telemetría | `planned: observability-auditor` |
-| 3.8 | Estrategia de testing | `planned: testing-strategy-auditor` |
+| 3.7 | Observabilidad y telemetría | `agent: reliability-auditor` |
+| 3.8 | Estrategia de testing | `agent: testing-auditor` |
 | 3.9 | CI/CD e ingeniería de release | `agent: ci-cd-auditor` (`skill: ci-cd-checklist`) |
 | 3.10 | Experiencia de desarrollo | `out-of-plugin-scope (manual)` |
-| 3.11 | Localización e i18n | `planned: localization-auditor` |
+| 3.11 | Localización e i18n | `agent: localization-auditor` |
 | 3.12 | Calidad UX y UI | `agent: ux-accessibility-auditor` |
 | 3.13 | Accesibilidad | `agent: ux-accessibility-auditor` |
 | 3.14 | Rendimiento y energía | `agent: performance-auditor` |

@@ -3,7 +3,7 @@ name: api-freshness-auditor
 description: "Audits quality model dimension 3.15 (API freshness & deprecations): deprecated Swift/SwiftUI APIs, deployment-target alignment, and modern-pattern adoption. Maps findings to AI risk IDs AI-3.15-001…004 when applicable. Emits Markdown + JSON v1.0 per AUDIT_OUTPUT_SPEC into .claude-marketplace-audits/. Use after WWDC, when bumping iOS deployment target, or for periodic freshness scans.\n\n<example>\nContext: Check for deprecated APIs.\nuser: \"Are there deprecated APIs in this project?\"\nassistant: \"I'll run api-freshness-auditor (dimension 3.15).\"\n<commentary>Deprecated API scan. Launch api-freshness-auditor.</commentary>\n</example>\n\n<example>\nContext: Post-WWDC refresh.\nuser: \"After WWDC, check what we should update.\"\nassistant: \"I'll run api-freshness-auditor with Apple documentation tools.\"\n<commentary>Post-WWDC API freshness. Launch api-freshness-auditor.</commentary>\n</example>"
 model: inherit
 color: cyan
-tools: ["Read", "Glob", "Grep", "Bash", "mcp__apple-docs__search_apple_docs", "mcp__apple-docs__get_documentation_updates", "mcp__apple-docs__search_framework_symbols", "mcp__apple-docs__browse_wwdc_topics"]
+tools: ["Read", "Glob", "Grep", "Bash", "mcp__apple-docs__search_apple_docs", "mcp__apple-docs__get_documentation_updates", "mcp__apple-docs__search_framework_symbols", "mcp__apple-docs__browse_wwdc_topics", "mcp__apple-docs__get_apple_doc_content"]
 skills:
   - ios-audit-agents:audit-run-protocol
   - ios-audit-agents:quality-model
@@ -59,6 +59,8 @@ Use the **apple-docs** MCP tools to:
 - Search for deprecations in frameworks that appear in `import` lines across the repo (`mcp__apple-docs__search_apple_docs`, `mcp__apple-docs__search_framework_symbols`).
 - Pull **documentation updates** for the project’s deployment target **and** for the SDK it builds with (`mcp__apple-docs__get_documentation_updates`).
 - Optionally browse **WWDC topics** after major releases (`mcp__apple-docs__browse_wwdc_topics`).
+
+**Zero results from the search do not mean that the API does not exist.** On 2026-12-26, `search_apple_docs` answered "0 results" for `NavigationStack` while reading a page by its address worked. When a search comes back empty, read the page with `mcp__apple-docs__get_apple_doc_content` (`https://developer.apple.com/documentation/<framework>/<symbol>`, in lower case): its *Platform Availability* gives the version that deprecated the symbol.
 
 If none of these tools is available, the session has no apple-docs server. Say so in Methodology notes and take deprecations from the SDK itself: the `.swiftinterface` files under `$(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks/<Framework>.framework/Modules/` declare them with `@available(…, deprecated: …)`. Never report a deprecation from memory.
 

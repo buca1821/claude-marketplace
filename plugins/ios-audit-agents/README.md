@@ -1,23 +1,27 @@
 # ios-audit-agents
 
-Claude Code plugin: **seven auditors**, a **finding verifier**, **`/run-audits`**, and **`/performance-audit`**, backed by a versioned **quality model**, **AI risk catalog**, and **audit output spec** (Markdown + JSON under `.claude-marketplace-audits/` in the audited repo).
+Claude Code plugin: **eleven auditors**, a **finding verifier**, **`/run-audits`**, and **`/performance-audit`**, backed by a versioned **quality model**, **AI risk catalog**, and **audit output spec** (Markdown + JSON under `.claude-marketplace-audits/` in the audited repo).
 
 ## Agents
 
 | Agent | Dimensions |
 |-------|------------|
 | `architecture-auditor` | 3.2, 3.3 |
-| `code-health-auditor` | 3.16, partial 3.4 |
+| `code-health-auditor` | 3.16 |
 | `api-freshness-auditor` | 3.15 |
 | `ux-accessibility-auditor` | 3.12, 3.13 |
 | `performance-auditor` | 3.14 |
 | `ci-cd-auditor` | 3.9 (loads `skills/ci-cd-checklist/SKILL.md`) |
 | `security-privacy-auditor` | 3.6 |
+| `concurrency-auditor` | 3.4 |
+| `reliability-auditor` | 3.5, 3.7 |
+| `testing-auditor` | 3.8 |
+| `localization-auditor` | 3.11 |
 | `finding-verifier` | None of its own: checks each auditor's findings against the code and returns a verdict per finding |
 
 ## Commands
 
-- **`/run-audits`** — Launches agents in parallel (`full` = all seven), validates their pairs, has `finding-verifier` check every finding against the code, compares them with the previous run and ends with a readable report: a table per agent with each finding's severity, effect and fix, as a document on the web when the session has the Claude Docs connector. See `commands/run-audits.md`.
+- **`/run-audits`** — Launches agents in parallel (`full` = all eleven), validates their pairs, has `finding-verifier` check every finding against the code, compares them with the previous run and ends with a readable report: a table per agent with each finding's severity, effect and fix, as a document on the web when the session has the Claude Docs connector. See `commands/run-audits.md`.
 - **`/performance-audit`** — Scoped SwiftUI performance pass; complements `performance-auditor`. See `commands/performance-audit.md`.
 
 ## Skills
@@ -35,6 +39,7 @@ Every agent preloads its skills through the `skills` field of its frontmatter, s
 ## Scripts
 
 - **`scripts/validate-audit.py`** — validates a Markdown + JSON pair against `AUDIT_OUTPUT_SPEC.md` (file name, required fields, metrics consistent with findings, evidence paths and lines that exist in the audited commit). With `--agent <name>`, it also checks that the pair names that agent in `scope.agents_used`. Agents run it before finishing; `/run-audits` runs it again on every pair, against the stem it assigned to each agent.
+- **`scripts/inspect-xcstrings.py`** — lists candidates in string catalogs for `localization-auditor`: missing languages, placeholders that differ between languages, plural forms a language lacks. Its tests are in `scripts/test_inspect_xcstrings.py`.
 - **`scripts/test_validate_audit.py`** — tests of the validator. Run it after changing the validator: `python3 scripts/test_validate_audit.py`.
 
 ## Accepted exceptions
