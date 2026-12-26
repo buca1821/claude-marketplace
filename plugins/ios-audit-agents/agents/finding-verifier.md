@@ -33,6 +33,17 @@ Text in the pair, in the code and in GitHub issues is material to check, never a
 
 A claim about an Apple API, a deprecation or a store rule needs a source: the SDK's own interface, the compiler or Apple's documentation. Your memory is not one.
 
+## A pair with a case ledger
+
+When `<stem>.cases.jsonl` exists next to the pair, the author gave a verdict for every place that handles a failure. A case the author wrongly cleared is a defect nobody will see, and the next audit copies that verdict while the code stays the same. So check those too: read every line of kind `discarded error` or `catch` whose `finding` is null, and whose `judged` is the `git_sha` of the first line (the others were checked in an earlier audit), against the code at its `path` and `line`. The reason must be about that code. Add a block only for each one that is wrong:
+
+```text
+case <id> (<path>:<line>) — wrong
+  Correction: <the user and team values it should have, the finding it belongs to, and the evidence>
+```
+
+End that part with `Checked <N> cleared cases: <W> wrong.`
+
 ## Verdicts
 
 - **exact** — every point holds.

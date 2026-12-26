@@ -12,8 +12,11 @@ require a verdict for each one.
       the ledger PAIR.cases.jsonl. Exits 1 and writes nothing when something is missing.
 
 A verdict is one JSON object per line:
-  {"id": "1f2e3d4c", "user": "misled", "team": "recorded", "finding": "rel-…",
+  {"id": "1f2e3d4c", "in": "Store.load", "user": "misled", "team": "recorded", "finding": "rel-…",
    "reason": "one sentence", "read": ["App/Other.swift"]}
+
+"in" repeats the value of the case: without it, verdicts written in bulk end up on a
+neighbouring case and nothing shows it.
 
 The same commit always gives the same list. The verdicts are a judgement and can differ.
 """
@@ -239,6 +242,7 @@ def file_cases(path, text):
         cases.append({
             "id": digest(kind, path, where, ordinal), "kind": kind, "path": path, "line": line_of(start),
             "end": line_of(max(start, end - 1)), "in": where, "log": logging(text, masked, start, end),
+            "text": " ".join(text[text.rfind("\n", 0, start) + 1:end].split())[:160],
             "code": digest(" ".join(code.split()), *interpolations(text, *span)),
         })
     return cases
@@ -285,7 +289,7 @@ def carry(root, cases, skip=None):
         before = old.get(case["id"])
         if (before and before["code"] == case["code"] and "unsure" not in (before["user"], before["team"])
                 and all(file_hash(root, path) == value for path, value in before["read"].items())):
-            case["carried"] = {key: before[key] for key in ("user", "team", "finding", "reason", "read")}
+            case["carried"] = {key: before[key] for key in ("in", "user", "team", "finding", "reason", "read", "judged")}
     return ledgers[-1].name
 
 
@@ -294,6 +298,8 @@ def problems(case, verdict, findings):
     if verdict is None:
         return [f"{where}: no verdict"]
     found = []
+    if verdict.get("in") != case["in"]:
+        found.append(f"{where}: the verdict is about {verdict.get('in')!r}, and the case is in {case['in']!r}")
     for field, allowed in (("user", USER), ("team", TEAM)):
         if verdict.get(field) not in allowed:
             found.append(f"{where}: {field} is {verdict.get(field)!r}, not one of {', '.join(allowed)}")
@@ -328,6 +334,7 @@ def command_check(pair, verdicts, fresh):
     cases = list_cases(root)
     if not fresh:
         carry(root, cases, skip=ledger)
+    sha = git(root, "rev-parse", "--short=8", "HEAD").strip()
     given, found = {}, []
     for verdict in read_jsonl(verdicts):
         if verdict.get("id") in given:
@@ -342,13 +349,15 @@ def command_check(pair, verdicts, fresh):
         if verdict:
             read = {path: file_hash(root, path) for path in verdict.get("read") or [] if path != case["path"]}
             found += [f"{case['id']}: it read {path}, which does not exist" for path, value in read.items() if not value]
+            case.pop("text")
             lines.append({**case, "user": verdict.get("user"), "team": verdict.get("team"),
-                          "finding": verdict.get("finding"), "reason": verdict.get("reason"), "read": read})
+                          "finding": verdict.get("finding"), "reason": verdict.get("reason"), "read": read,
+                          "judged": sha if case["id"] in given else verdict["judged"]})
     if found:
         print("\n".join(sorted(found)))
         print(f"FAIL: {len(found)} problems in {len(cases)} cases")
         return 1
-    header = {"version": VERSION, "git_sha": git(root, "rev-parse", "--short", "HEAD").strip(), "cases": len(cases)}
+    header = {"version": VERSION, "git_sha": sha, "cases": len(cases)}
     ledger.write_text("".join(json.dumps(line, ensure_ascii=False) + "\n" for line in [header, *lines]), encoding="utf-8")
     unsure = sum("unsure" in (line["user"], line["team"]) for line in lines)
     print(f"OK: {len(cases)} cases, {sum(bool(line['finding']) for line in lines)} in findings, {unsure} unsure: {ledger.name}")

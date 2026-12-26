@@ -36,7 +36,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reliability-cases.py" list <repo> > <work
 Read the code of each case, with its callers up to the screen, and write one JSON object per case to `<working directory>/verdicts.jsonl`:
 
 ```json
-{"id": "1f2e3d4c", "user": "misled", "team": "recorded", "finding": "rel-empty-on-error", "reason": "A failed query returns [], and the list says there are no items.", "read": ["App/ListView.swift"]}
+{"id": "1f2e3d4c", "in": "ItemStore.load", "user": "misled", "team": "recorded", "finding": "rel-empty-on-error", "reason": "A failed query returns [], and the list says there are no items.", "read": ["App/ListView.swift"]}
 ```
 
 | Field | Value | When |
@@ -51,8 +51,13 @@ Read the code of each case, with its callers up to the screen, and write one JSO
 | | `unrecorded` | A failure someone would have to diagnose leaves no trace of its cause |
 | | `unsure` | As above |
 
+- `in` repeats the value of the case. Write it from the code you are looking at, not by copying a column: it is what shows a verdict that landed on the neighbouring case.
 - `misled`, `redacted` and `unrecorded` are defects: give the id of the finding that reports them. Several cases can share one finding, and a finding can have a severity of P3. The other values take no finding.
 - `reason` is one sentence about **this** case. `read` lists the other files your verdict rests on.
+- **Judge the failure, not the line.** A branch, a flag or a mapping that takes part in a defect gets the verdict of that defect and its finding, also when the mistake is in another function. "It only classifies the error" is not a reason: say what happens next to what it classified.
+- **A failure shown as absence is `misled`**, also for one optional value: a tile that disappears because its query failed looks like data that does not exist. How much it matters goes in the severity (**P3** for an optional detail), not in the verdict.
+- **Part of the result counts.** When some items load and others fail or come back empty, ask what the user sees about the missing ones. An error state that appears only when nothing loaded leaves the partial case `misled`.
+- **A coarse code is not the cause.** An event or a log that turns every unexpected error into one `unknown` or `other` is `unrecorded`, unless the domain and code are kept elsewhere.
 - Judge file by file. Do not answer for a group of cases with one copied reason unless you read each of them.
 - A case with a `carried` field has a verdict from the previous audit, and neither its code nor the files it rests on have changed. Do not judge it again. If it names a finding, report that finding again under the same id.
 

@@ -121,8 +121,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate-audit.py" --agent <agent> <repo>
 A valid pair has the right shape; it can still be wrong about the code. On 2026-09-25, 24 of 41 validated findings needed a correction or a clarification when they were compared with the code.
 
 1. As soon as an agent's pair is valid, launch `ios-audit-agents:finding-verifier` on it. Do not wait for the other auditors. Launch one verifier per pair, and none for a pair without findings. The prompt gives the facts and no opinion of yours: `Verify the findings of <repo>/.claude-marketplace-audits/<stem>.json. The audited repository is <root>, at commit <sha>.`
-2. Check that the verifier returned one verdict per finding of the JSON. If some are missing, ask it for those.
-3. When every verdict is `exact`, there is nothing to send. Otherwise send the blocks of the other verdicts to the agent that wrote the pair, and ask it to follow `audit-run-protocol` §7.4. If this session cannot continue that agent, launch the same agent again with the verdicts, its stem and its working directory, and say that the pair is its own.
+2. Check that the verifier returned one verdict per finding of the JSON and, for a pair with a `<stem>.cases.jsonl`, its count of cleared cases. A cleared case it calls wrong goes to the author like an inexact finding. If some are missing, ask it for those.
+3. When every verdict is `exact` and no cleared case is wrong, there is nothing to send. Otherwise send the blocks of the other verdicts to the agent that wrote the pair, and ask it to follow `audit-run-protocol` §7.4. If this session cannot continue that agent, launch the same agent again with the verdicts, its stem and its working directory, and say that the pair is its own.
 4. Validate the rewritten pair with the command of step 3.
 5. When the author rejects a verdict, read the cited code yourself and decide. Send the decision to the author if the pair has to change. If the code does not settle it, the finding stays, and the report of step 7 says that the two agents disagree.
 

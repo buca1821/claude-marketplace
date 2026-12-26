@@ -99,9 +99,9 @@ class CheckTests(unittest.TestCase):
         git(self.root, "commit", "-q", "--no-verify", "-m", "init")
         self.load, self.exists = ledger.list_cases(self.root)
         self.good = [
-            {"id": self.load["id"], "user": "misled", "team": "recorded", "finding": "rel-load",
+            {"id": self.load["id"], "in": "Store.load", "user": "misled", "team": "recorded", "finding": "rel-load",
              "reason": "The screen says empty.", "read": ["App/View.swift"]},
-            {"id": self.exists["id"], "user": "unaffected", "team": "unneeded", "reason": "Best effort."}]
+            {"id": self.exists["id"], "in": "Store.check", "user": "unaffected", "team": "unneeded", "reason": "Best effort."}]
 
     def check(self, verdicts, stem="20260101T000000Z__00000001", fresh=False):
         pair = self.root / ledger.AUDITS / f"{stem}.json"
@@ -138,6 +138,9 @@ class CheckTests(unittest.TestCase):
     def test_a_finding_needs_a_defect(self):
         self.assert_fails("describes no defect", user="told")
 
+    def test_a_verdict_on_the_neighbouring_case_fails(self):
+        self.assert_fails("the verdict is about 'Store.check'", **{"in": "Store.check"})
+
     def test_a_reason_is_required(self):
         self.assert_fails("no reason", reason=" ")
 
@@ -160,7 +163,11 @@ class CheckTests(unittest.TestCase):
 
     def test_only_what_is_not_carried_needs_a_verdict(self):
         self.check(self.good)
+        git(self.root, "commit", "-q", "--no-verify", "--allow-empty", "-m", "later")
         self.assertEqual(0, self.check([], stem="20260102T000000Z__00000002")[0])
+        first, second = (ledger.read_jsonl(path) for path in sorted(self.root.glob("**/*.cases.jsonl")))
+        self.assertNotEqual(first[0]["git_sha"], second[0]["git_sha"])
+        self.assertEqual({first[0]["git_sha"]}, {line["judged"] for line in second[1:]})
         self.assertEqual(1, self.check([], stem="20260103T000000Z__00000003", fresh=True)[0])
 
 
