@@ -54,7 +54,8 @@ Read the code of each case, with its callers up to the screen, and write one JSO
 - `in` repeats the value of the case. Write it from the code you are looking at, not by copying a column: it is what shows a verdict that landed on the neighbouring case.
 - `misled`, `redacted` and `unrecorded` are defects: give the id of the finding that reports them. Several cases can share one finding, and a finding can have a severity of P3. The other values take no finding.
 - `reason` is one sentence about **this** case. `read` lists the other files your verdict rests on.
-- **Judge the failure, not the line.** A branch, a flag or a mapping that takes part in a defect gets the verdict of that defect and its finding, also when the mistake is in another function. "It only classifies the error" is not a reason: say what happens next to what it classified.
+- **A defect belongs to the line that loses the information**: the one that turns the error into an empty value, drops the item, picks the wrong message or leaves the cause out of the log. That line gets the defect and the finding, and there can be several. A branch, a flag or a text that only receives, forwards or draws what it was given is not a defect (`told` or `unaffected`, and `recorded` or `unneeded`), even when what it was given was already wrong: name the line that lost it in the finding's evidence.
+- **A branch can be the line that loses it.** `case .empty: break` that leaves an item out without counting it, and a condition that shows the error only when nothing loaded, are defects of that branch.
 - **A failure shown as absence is `misled`**, also for one optional value: a tile that disappears because its query failed looks like data that does not exist. How much it matters goes in the severity (**P3** for an optional detail), not in the verdict.
 - **Part of the result counts.** When some items load and others fail or come back empty, ask what the user sees about the missing ones. An error state that appears only when nothing loaded leaves the partial case `misled`.
 - **A coarse code is not the cause.** An event or a log that turns every unexpected error into one `unknown` or `other` is `unrecorded`, unless the domain and code are kept elsewhere.
@@ -74,6 +75,8 @@ The ledger does not see a defect that has no such line, for example one that com
 ## Step 2 — Checks beyond the ledger
 
 The sections below say how to judge the cases, and what to look for apart from them. Follow each primary flow from the action to its result once, whatever the ledger says.
+
+The ledger does not carry over the findings of this step. When the repository has an earlier pair of yours, take the findings that no case of its ledger names, check each one against today's code, and report again those that still hold. Then look for new ones: the earlier list is a floor, not the scope.
 
 ### Checks (3.5)
 

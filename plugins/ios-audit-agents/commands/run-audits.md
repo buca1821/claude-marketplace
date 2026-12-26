@@ -130,7 +130,9 @@ Never drop a finding because of a verdict alone: the author withdraws it, or you
 
 ### 5. Compare with the previous run
 
-For each agent, the previous run is the newest older JSON whose `scope.agents_used` names the same agent. Finding IDs are only stable within one run, so match findings by dimension, title and evidence paths. Classify this run's findings:
+For each agent, the previous run is the newest older JSON whose `scope.agents_used` names the same agent. Finding IDs are only stable within one run, so match findings by dimension, title and evidence paths. A pair with a case ledger (`<stem>.cases.jsonl`) carries over the verdicts and finding IDs of unchanged code, so there compare by ID first. A finding that disappears while its cases are unchanged is an error of this run: ask its author.
+
+Classify this run's findings:
 
 - **New** — nothing in the previous run describes the same defect. An agent without a previous run has no comparison: say so instead of calling all its findings new. Before version 1.8.0, `code-health-auditor` reported concurrency and `print`; for a finding of `concurrency-auditor` or `reliability-auditor`, look there too.
 - **Persisting** — a previous finding describes the same defect. Note a severity change if there is one.
