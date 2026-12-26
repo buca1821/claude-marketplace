@@ -121,8 +121,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate-audit.py" --agent <agent> <repo>
 A valid pair has the right shape; it can still be wrong about the code. On 2026-09-25, 24 of 41 validated findings needed a correction or a clarification when they were compared with the code.
 
 1. As soon as an agent's pair is valid, launch `ios-audit-agents:finding-verifier` on it. Do not wait for the other auditors. Launch one verifier per pair, and none for a pair without findings. The prompt gives the facts and no opinion of yours: `Verify the findings of <repo>/.claude-marketplace-audits/<stem>.json. The audited repository is <root>, at commit <sha>.`
-2. Check that the verifier returned one verdict per finding of the JSON. If some are missing, ask it for those.
-3. When every verdict is `exact`, there is nothing to send. Otherwise send the blocks of the other verdicts to the agent that wrote the pair, and ask it to follow `audit-run-protocol` §7.4. If this session cannot continue that agent, launch the same agent again with the verdicts, its stem and its working directory, and say that the pair is its own.
+2. Check that the verifier returned one verdict per finding of the JSON and, for a pair with a `<stem>.cases.jsonl`, its count of cleared cases. A cleared case it calls wrong goes to the author like an inexact finding. If some are missing, ask it for those.
+3. When every verdict is `exact` and no cleared case is wrong, there is nothing to send. Otherwise send the blocks of the other verdicts to the agent that wrote the pair, and ask it to follow `audit-run-protocol` §7.4. If this session cannot continue that agent, launch the same agent again with the verdicts, its stem and its working directory, and say that the pair is its own.
 4. Validate the rewritten pair with the command of step 3.
 5. When the author rejects a verdict, read the cited code yourself and decide. Send the decision to the author if the pair has to change. If the code does not settle it, the finding stays, and the report of step 7 says that the two agents disagree.
 
@@ -130,7 +130,9 @@ Never drop a finding because of a verdict alone: the author withdraws it, or you
 
 ### 5. Compare with the previous run
 
-For each agent, the previous run is the newest older JSON whose `scope.agents_used` names the same agent. Finding IDs are only stable within one run, so match findings by dimension, title and evidence paths. Classify this run's findings:
+For each agent, the previous run is the newest older JSON whose `scope.agents_used` names the same agent. Finding IDs are only stable within one run, so match findings by dimension, title and evidence paths. A pair with a case ledger (`<stem>.cases.jsonl`) carries over the verdicts and finding IDs of unchanged code, so there compare by ID first. A finding that disappears while its cases are unchanged is an error of this run: ask its author.
+
+Classify this run's findings:
 
 - **New** — nothing in the previous run describes the same defect. An agent without a previous run has no comparison: say so instead of calling all its findings new. Before version 1.8.0, `code-health-auditor` reported concurrency and `print`; for a finding of `concurrency-auditor` or `reliability-auditor`, look there too.
 - **Persisting** — a previous finding describes the same defect. Note a severity change if there is one.

@@ -88,6 +88,23 @@ otro servicio de documentos. Se deriva del
 JSON, que sigue siendo el registro canónico. No tiene JSON asociado ni
 sigue el nombre de archivo de la sección 1.2.
 
+### 1.6 Registro de casos
+
+Cuando un script puede listar los candidatos de un auditor, el auditor
+responde de cada uno. Hoy es el caso de `reliability-auditor`. Junto a su
+par escribe un tercer archivo, `<timestamp UTC>__<audit-id>.cases.jsonl`:
+una primera línea con el commit y el número de casos, y después un objeto
+JSON por caso con su lugar, su veredicto, el motivo, el hallazgo que lo
+recoge (o `null`) y el commit en el que se dio el veredicto (`judged`).
+
+El archivo lo escribe `scripts/reliability-cases.py check`, nunca el
+agente, y solo cuando todos los casos tienen veredicto. El validador
+rechaza un par de ese agente sin su registro. La auditoría siguiente copia
+el veredicto de cada caso cuya función no ha cambiado, si tampoco han
+cambiado los archivos en los que se apoya el veredicto. Por eso el registro
+se guarda en el repositorio con su par. El JSON del par sigue siendo el
+registro canónico de los hallazgos.
+
 ---
 
 ## 2. Reporte Markdown

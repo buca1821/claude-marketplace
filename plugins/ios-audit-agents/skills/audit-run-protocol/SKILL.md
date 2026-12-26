@@ -163,6 +163,7 @@ The script checks the file name, the Markdown sibling, every required field of `
 2. **Imprecise, and you agree** — correct the finding: title, evidence, severity and remediation, whichever the correction touches.
 3. **Wrong, and you agree** — remove the finding from `findings`.
 4. **Not checkable** — keep it, and state in `remediation` what would settle it.
-5. **You disagree** — leave the finding as it is and answer with the evidence, `path:line` or a command and its output.
+5. **A case of your ledger wrongly cleared, and you agree** — correct its line in your verdicts file, add it to the finding it belongs to or write a new one, and run the ledger check again.
+6. **You disagree** — leave the finding as it is and answer with the evidence, `path:line` or a command and its output.
 
 Then recompute `metrics` and `notes`, and rewrite both files of your own pair (section 7.2). Add a subsection named "Verification" to Methodology notes with the number of findings corrected, the ID and reason of each one removed, and each verdict you rejected. Validate the pair again (section 7.3) and end your answer with the validator's last line and the verdicts you rejected.
